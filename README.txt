@@ -1,1 +1,1 @@
-Regex Redirect module
+Regex Redirect module for redirecting with regex patterns.
