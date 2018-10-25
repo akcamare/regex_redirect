@@ -3,7 +3,6 @@
 namespace Drupal\regex_redirect\EventSubscriber;
 
 use Drupal\Core\Cache\CacheableMetadata;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Path\AliasManager;
@@ -11,9 +10,9 @@ use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Url;
 use Drupal\regex_redirect\RegexRedirectRepository;
-use Drupal\redirect\EventSubscriber\RedirectRequestSubscriber;
 use Drupal\redirect\Exception\RedirectLoopException;
 use Drupal\redirect\RedirectChecker;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\HttpKernel\Event\GetResponseEvent;
@@ -22,28 +21,43 @@ use Symfony\Component\Routing\RequestContext;
 /**
  * Regex redirect subscriber for controller requests.
  */
-class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
+class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
 
   /**
    * RegexRedirectRepository object.
    *
-   * @var \Drupal\redirect\RegexRedirectRepository
+   * @var \Drupal\regex_redirect\RegexRedirectRepository
    */
   protected $regexRedirectRepository;
 
   /**
-   * The entity type manager.
+   * The language manager.
    *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   * @var \Drupal\Core\Language\LanguageManagerInterface
    */
-  protected $entityManager;
+  protected $languageManager;
+
 
   /**
    * RedirectChecker object.
    *
    * @var \Drupal\redirect\RedirectChecker
    */
-  protected $checker;
+  protected $redirectChecker;
+
+  /**
+   * The request context.
+   *
+   * @var \Symfony\Component\Routing\RequestContext
+   */
+  protected $context;
+
+  /**
+   * A path processor manager for resolving the system path.
+   *
+   * @var \Drupal\Core\PathProcessor\InboundPathProcessorInterface
+   */
+  protected $pathProcessor;
 
   /**
    * Constructs a RegexRedirectRequestSubscriber object.
@@ -56,22 +70,17 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
    *   The alias manager service.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
    *   The module handler service.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_manager
-   *   The entity manager service.
-   * @param \Drupal\redirect\RedirectChecker $checker
+   * @param \Drupal\redirect\RedirectChecker $redirect_checker
    *   The redirect checker service.
    * @param \Symfony\Component\Routing\RequestContext $context
    *   Request context.
    * @param \Drupal\Core\PathProcessor\InboundPathProcessorInterface $path_processor
    *   Path processor.
    */
-  public function __construct(RegexRedirectRepository $regex_redirect_repository, LanguageManagerInterface $language_manager, AliasManager $alias_manager, ModuleHandlerInterface $module_handler, EntityTypeManagerInterface $entity_manager, RedirectChecker $checker, RequestContext $context, InboundPathProcessorInterface $path_processor) {
+  public function __construct(RegexRedirectRepository $regex_redirect_repository, LanguageManagerInterface $language_manager, AliasManager $alias_manager, ModuleHandlerInterface $module_handler, RedirectChecker $redirect_checker, RequestContext $context, InboundPathProcessorInterface $path_processor) {
     $this->regexRedirectRepository = $regex_redirect_repository;
     $this->languageManager = $language_manager;
-    $this->aliasManager = $alias_manager;
-    $this->moduleHandler = $module_handler;
-    $this->entityManager = $entity_manager;
-    $this->checker = $checker;
+    $this->redirectChecker = $redirect_checker;
     $this->context = $context;
     $this->pathProcessor = $path_processor;
   }
@@ -81,6 +90,11 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
    *
    * @param \Symfony\Component\HttpKernel\Event\GetResponseEvent $event
    *   The event to process.
+   *
+   * @throws \Drupal\redirect\Exception\RedirectLoopException
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function onKernelRequestCheckRegexRedirect(GetResponseEvent $event) {
     // Get a clone of the request. During inbound processing the request
@@ -91,7 +105,7 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
     // path will be lost.
     $request = clone $event->getRequest();
 
-    if (!$this->checker->canRedirect($request)) {
+    if (!$this->redirectChecker->canRedirect($request)) {
       return;
     }
 
@@ -104,7 +118,7 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
 
     // Retrieve a matching redirect or set a 503.
     try {
-      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, [], $this->languageManager->getCurrentLanguage()->getId());
+      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $this->languageManager->getCurrentLanguage()->getId());
     }
     catch (RedirectLoopException $e) {
       // This uses the RedirectLoopException as defined in the redirect
@@ -120,6 +134,11 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
     if (!empty($redirect)) {
       // Handle internal path.
       $url = $redirect->getRedirectUrl();
+      // Fix the routed url.
+      if (!$url->isRouted()) {
+        $uri = str_replace('base:route:', 'route:', $url->getUri());
+        $url = Url::fromUri($uri);
+      }
 
       // Retrieve a response without headers.
       $response = new TrustedRedirectResponse($url->setAbsolute()->toString(), $redirect->getStatusCode(), []);
@@ -146,7 +165,7 @@ class RegexRedirectRequestSubscriber extends RedirectRequestSubscriber {
     $url->setAbsolute(TRUE);
 
     // We can only check access for routed URLs.
-    if (!$url->isRouted() || $this->checker->canRedirect($request, $url->getRouteName())) {
+    if (!$url->isRouted() || $this->redirectChecker->canRedirect($request, $url->getRouteName())) {
       // Add the 'rendered' cache tag, so that we can invalidate all responses
       // when settings are changed.
       $response = new TrustedRedirectResponse($url->toString(), 301);

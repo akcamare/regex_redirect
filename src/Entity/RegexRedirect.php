@@ -3,7 +3,6 @@
 namespace Drupal\regex_redirect\Entity;
 
 use Drupal\Component\Utility\Crypt;
-use Drupal\Component\Utility\Unicode;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -70,7 +69,7 @@ class RegexRedirect extends ContentEntityBase {
    */
   public static function generateHash($source_path, $language) {
     $hash = [
-      'source' => Unicode::strtolower($source_path),
+      'source' => mb_strtolower($source_path),
       'language' => $language,
     ];
 
@@ -149,10 +148,12 @@ class RegexRedirect extends ContentEntityBase {
    *
    * @param string $path
    *   The base url of the source.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function setSource($path) {
     // Do not set query.
-    $this->regex_redirect_source->set(0, [
+    $this->get('regex_redirect_source')->set(0, [
       'path' => ltrim($path, '/'),
       'query' => '',
     ]);
@@ -163,6 +164,8 @@ class RegexRedirect extends ContentEntityBase {
    *
    * @return array
    *   Regex redirect source.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getSource() {
     return $this->get('regex_redirect_source')->get(0)->getValue();
@@ -173,6 +176,8 @@ class RegexRedirect extends ContentEntityBase {
    *
    * @return string
    *   Regex redirect source url.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getSourceUrl() {
     return $this->get('regex_redirect_source')->get(0)->getUrl()->toString();
@@ -194,6 +199,8 @@ class RegexRedirect extends ContentEntityBase {
    *
    * @return array
    *   The redirect URL data.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getRedirect() {
     return $this->get('redirect_redirect')->get(0)->getValue();
@@ -206,9 +213,11 @@ class RegexRedirect extends ContentEntityBase {
    *   The base url of the redirect destination.
    * @param array $options
    *   The source url options.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function setRedirect($url, array $options = []) {
-    $this->redirect_redirect->set(0, [
+    $this->get('redirect_redirect')->set(0, [
       'uri' => 'internal:/' . ltrim($url, '/'),
       'options' => $options,
     ]);
@@ -219,6 +228,8 @@ class RegexRedirect extends ContentEntityBase {
    *
    * @return \Drupal\Core\Url
    *   The redirect URL.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getRedirectUrl() {
     return $this->get('redirect_redirect')->get(0)->getUrl();
@@ -393,6 +404,18 @@ class RegexRedirect extends ContentEntityBase {
    */
   public function getDefaultStatusCode() {
     return $this->defaultStatusCode;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function urlRouteParameters($rel) {
+    $uri_route_parameters = parent::urlRouteParameters($rel);
+
+    // The redirect parameter has to be set for those routes that reuse the
+    // redirect module functionality.
+    $uri_route_parameters['redirect'] = $uri_route_parameters['regex_redirect'];
+    return $uri_route_parameters;
   }
 
 }

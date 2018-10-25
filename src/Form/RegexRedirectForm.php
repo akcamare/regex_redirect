@@ -3,57 +3,33 @@
 namespace Drupal\regex_redirect\Form;
 
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Routing\MatchingRouteNotFoundException;
 use Drupal\Core\Url;
 use Drupal\regex_redirect\Entity\RegexRedirect;
-use Drupal\redirect\Form\RedirectForm;
 
 /**
  * Class RegexRedirectForm.
  *
  * @package Drupal\regex_redirect\Form
  */
-class RegexRedirectForm extends RedirectForm {
+class RegexRedirectForm extends ContentEntityForm {
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws MatchingRouteNotFoundException
    */
   protected function prepareEntity() {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
 
-    // Set some default options on a new redirect.
     if ($redirect->isNew()) {
-
-      $redirect_options = [];
-
-      if ($this->getRequest()->get('redirect_options')) {
-        $redirect_options = $this->getRequest()->get('redirect_options');
-        if (isset($redirect_options['query'])) {
-          unset($redirect_options['query']);
-        }
-      }
-
-      $source_url = urldecode($this->getRequest()->get('source'));
-      if (!empty($source_url)) {
-        $redirect->setSource($source_url, []);
-      }
-
-      $redirect_url = urldecode($this->getRequest()->get('regex_redirect'));
-      if (!empty($redirect_url)) {
-        try {
-          $redirect->setRedirect($redirect_url, [], $redirect_options);
-        }
-        catch (MatchingRouteNotFoundException $e) {
-          drupal_set_message(t('Invalid regex redirect URL %url provided.', ['%url' => $redirect_url]), 'warning');
-        }
-      }
-
-      // Set the redirect language.
-      $redirect->setLanguage($this->getRequest()->get('language') ? $this->getRequest()->get('language') : Language::LANGCODE_SITE_DEFAULT);
+      $this->setDefaultOptions($redirect);
     }
   }
 
@@ -84,7 +60,7 @@ class RegexRedirectForm extends RedirectForm {
     // Set a message on how to use the source and redirect fields.
     $form['regex_message'] = [
       '#type' => 'markup',
-      '#markup' => t('The entire source path should be a regular expression. For example: ead\/(?P<name>[0-9a-z\.]+). The redirect itself should contain the specified captured name within <> brackets.'),
+      '#markup' => $this->t('The entire source path should be a regular expression. For example: ead\/(?P<name>[0-9a-z\.]+). The redirect itself should contain the specified captured name within <> brackets.'),
       '#weight' => -12,
     ];
     // Adds a title field to identify the regex pattern.
@@ -98,13 +74,13 @@ class RegexRedirectForm extends RedirectForm {
     ];
     // Redefine field titles, descriptions, and sizes.
     $form['regex_redirect_source']['widget'][0]['path']['#title'] = $this->t('Redirect source');
-    $form['regex_redirect_source']['widget'][0]['path']['#description'] = $this->t('Enter an internal url regex path with named captures. For example: collectie\/indexen\/(?P&lt;nr&gt;[0-9a-z]+).');
+    $form['regex_redirect_source']['widget'][0]['path']['#description'] = $this->t('Enter an internal url regex path with named captures. For example: collectie\/indexen\/(?P&lt;nr&gt;[0-9a-z]+). Please be aware that certain characters such as "$" need to be escaped due to it being part of a replacement string.');
     $form['regex_redirect_source']['widget'][0]['path']['#size'] = 120;
     $form['redirect_redirect']['widget'][0]['uri']['#description'] = $this->t('Enter an internal url path with a leading slash and named capture variables between angular brackets. For example: /onderzoeken/index/&lt;nr&gt;.');
     $form['redirect_redirect']['widget'][0]['uri']['#size'] = 120;
     $form['status_code'] = [
       '#type' => 'select',
-      '#title' => t('Redirect status'),
+      '#title' => $this->t('Redirect status'),
       '#default_value' => $default_code,
       '#options' => regex_redirect_status_code_options(),
     ];
@@ -112,7 +88,7 @@ class RegexRedirectForm extends RedirectForm {
     // the entity language.
     $form['langcode'] = [
       '#type' => 'language_select',
-      '#title' => t('Regex redirect language'),
+      '#title' => $this->t('Regex redirect language'),
       '#languages' => LanguageInterface::STATE_CONFIGURABLE,
       '#default_value' => $language,
     ];
@@ -122,6 +98,9 @@ class RegexRedirectForm extends RedirectForm {
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
     // No validation on queries because no queries were specified as necessary
@@ -132,21 +111,101 @@ class RegexRedirectForm extends RedirectForm {
     $redirect = $form_state->getValue(['redirect_redirect', 0]);
     $redirect_uri = UrlHelper::stripDangerousProtocols($redirect['uri']);
 
+    $this->setBasicFormErrors($form_state, $source_path, $redirect_uri);
+    $this->setRegexErrors($form_state, $source_path, $redirect_uri);
+    $this->hasDuplicates($form_state, $source_path);
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * @throws \Drupal\Core\Entity\EntityStorageException
+   */
+  public function save(array $form, FormStateInterface $form_state) {
+    $redirect = $this->entity;
+
+    // Set language field to equal the value set in the langcode field.
+    $redirect->setLanguage($form['langcode']['#value']);
+    // Save title field.
+    $redirect->setTitle($form['title']['#value']);
+
+    $this->entity->save();
+    $this->messenger()->addMessage($this->t('The redirect has been saved.'));
+    $form_state->setRedirect('regex_redirect.list');
+  }
+
+  /**
+   * Set the default options on a new regex redirect entity.
+   *
+   * @param \Drupal\regex_redirect\Entity\RegexRedirect $redirect
+   *   The regex redirect entity.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws MatchingRouteNotFoundException
+   */
+  protected function setDefaultOptions(RegexRedirect $redirect) {
+    $source_url = urldecode($this->getRequest()->get('source'));
+    if (!empty($source_url)) {
+      $redirect->setSource($source_url, []);
+    }
+
+    if ($this->getRequest()->get('redirect_options')) {
+      $redirect_options = $this->getRequest()->get('redirect_options');
+      if (isset($redirect_options['query'])) {
+        unset($redirect_options['query']);
+      }
+      $redirect_url = urldecode($this->getRequest()->get('regex_redirect'));
+      if (!empty($redirect_url)) {
+        try {
+          $redirect->setRedirect($redirect_url, $redirect_options);
+        }
+        catch (MatchingRouteNotFoundException $e) {
+          $this->messenger()->addWarning($this->t('Invalid regex redirect URL %url provided.', ['%url' => $redirect_url]));
+        }
+      }
+    }
+
+    $redirect->setLanguage($this->getRequest()->get('language') ? $this->getRequest()->get('language') : Language::LANGCODE_SITE_DEFAULT);
+  }
+
+  /**
+   * Do some basic form validation.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   * @param string $source_path
+   *   The source path.
+   * @param string $redirect_uri
+   *   The uri to redirect to.
+   */
+  protected function setBasicFormErrors(FormStateInterface $form_state, $source_path, $redirect_uri) {
     // Set some basic form state errors.
     if ($source_path == '<front>') {
-      $form_state->setErrorByName('regex_redirect_source', t('It is not allowed to create a redirect from the front page.'));
+      $form_state->setErrorByName('regex_redirect_source', $this->t('It is not allowed to create a redirect from the front page.'));
     }
     if (strpos($source_path, '#') !== FALSE) {
-      $form_state->setErrorByName('regex_redirect_source', t('The anchor fragments are not allowed.'));
+      $form_state->setErrorByName('regex_redirect_source', $this->t('The anchor fragments are not allowed.'));
     }
     if (strpos($source_path, '/') === 0) {
-      $form_state->setErrorByName('regex_redirect_source', t('The url to redirect from should not start with a forward slash (/).'));
+      $form_state->setErrorByName('regex_redirect_source', $this->t('The url to redirect from should not start with a forward slash (/).'));
     }
     // The redirect url must be internal.
     if (strpos($redirect_uri, '/') !== 0) {
-      $form_state->setErrorByName('redirect_redirect', t('The url to redirect to should be internal, and thus must start with a forward slash (/).'));
+      $form_state->setErrorByName('redirect_redirect', $this->t('The url to redirect to should be internal, and thus must start with a forward slash (/).'));
     }
+  }
 
+  /**
+   * Validate the regex pattern.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   * @param string $source_path
+   *   The source path.
+   * @param string $redirect_uri
+   *   The uri to redirect to.
+   */
+  protected function setRegexErrors(FormStateInterface $form_state, $source_path, $redirect_uri) {
     // Check whether redirect source is a valid regex pattern and whether
     // the redirect contains the named capture name in <> brackets.
     // Set the regex delimiter in code to avoid issues with leading slash.
@@ -158,7 +217,7 @@ class RegexRedirectForm extends RedirectForm {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The regex redirect source must be a regex pattern.'));
     }
     if (preg_match('/<(.*?)>/', $redirect_regex) !== 1) {
-      $form_state->setErrorByName('redirect_redirect', $this->t('The regex redirect redirect contain a named capture (value between <> brackets).'));
+      $form_state->setErrorByName('redirect_redirect', $this->t('The regex redirect redirect must contain a named capture (value between <> brackets).'));
     }
 
     try {
@@ -169,27 +228,38 @@ class RegexRedirectForm extends RedirectForm {
       // a valid route. Otherwise the validation will fail on the redirect path
       // being an invalid route.
       if ($source_url->toString() == $redirect_url->toString()) {
-        $form_state->setErrorByName('redirect_redirect', t('You are attempting to redirect the page to itself. This will result in an infinite loop.'));
+        $form_state->setErrorByName('redirect_redirect', $this->t('You are attempting to redirect the page to itself. This will result in an infinite loop.'));
       }
     }
     catch (\InvalidArgumentException $e) {
       // Do nothing, we want to only compare the resulting URLs.
     }
+  }
 
+  /**
+   * Check for duplicates.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   * @param string $source_path
+   *   The source path.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  protected function hasDuplicates(FormStateInterface $form_state, $source_path) {
     // Generate the hash for checking duplicates.
     $hash = RegexRedirect::generateHash($source_path, $form_state->getValue('language')[0]['value']);
 
     // Search for duplicate.
     // EntityManagerInterface is deprecated, but this is inherited from
     // ContentEntityForm and should be fixed when that class is fixed.
-    $redirects = \Drupal::entityManager()
-      ->getStorage('regex_redirect')
-      ->loadByProperties(['hash' => $hash]);
+    $redirects = $this->entityTypeManager->getStorage('regex_redirect')->loadByProperties(['hash' => $hash]);
 
     if (!empty($redirects)) {
       $redirect = array_shift($redirects);
       if ($this->entity->isNew() || $redirect->id() != $this->entity->id()) {
-        $form_state->setErrorByName('regex_redirect_source', t('The source path %source is already being redirected. Do you want to <a href="@edit-page">edit the existing redirect</a>?',
+        $form_state->setErrorByName('regex_redirect_source', $this->t('The source path %source is already being redirected. Do you want to <a href="@edit-page">edit the existing redirect</a>?',
           [
             '%source' => $source_path,
             '@edit-page' => $redirect->url('edit-form'),
@@ -197,22 +267,6 @@ class RegexRedirectForm extends RedirectForm {
         ));
       }
     }
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function save(array $form, FormStateInterface $form_state) {
-    $redirect = $this->entity;
-
-    // Set language field to equal the value set in the langcode field.
-    $redirect->setLanguage($form['langcode']['#value']);
-    // Save title field.
-    $redirect->setTitle($form['title']['#value']);
-
-    $this->entity->save();
-    drupal_set_message(t('The redirect has been saved.'));
-    $form_state->setRedirect('regex_redirect.list');
   }
 
 }

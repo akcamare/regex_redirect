@@ -7,33 +7,71 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\Language;
 use Drupal\regex_redirect\Entity\RegexRedirect;
 use Drupal\redirect\Exception\RedirectLoopException;
-use Drupal\redirect\RedirectRepository;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Class RegexRedirectRepository, extends repository of the redirect module.
  *
  * @package Drupal\regex_redirect
  */
-class RegexRedirectRepository extends RedirectRepository {
+class RegexRedirectRepository {
 
   /**
-   * The entity type manager.
+   * Used to retrieve regex redirects.
    *
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
-  protected $manager;
+  protected $entityTypeManager;
+
+  /**
+   * The database service.
+   *
+   * @var \Drupal\Core\Database\Connection
+   */
+  protected $connection;
+
+  /**
+   * The request stack.
+   *
+   * @var \Symfony\Component\HttpFoundation\RequestStack
+   */
+  protected $requestStack;
+
+  /**
+   * The redirect source path.
+   *
+   * @var string
+   */
+  protected $sourcePath;
+
+  /**
+   * An array of matching redirect IDs to avoid recursion.
+   *
+   * @var array
+   */
+  protected $matchingRedirectIds = [];
+
+  /**
+   * A reference to the named capturing group retrieved from the regex.
+   *
+   * @var array
+   */
+  protected $namedGroupReference = [];
 
   /**
    * Constructs a RegexRedirectRequestSubscriber object.
    *
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity manager service.
    * @param \Drupal\Core\Database\Connection $connection
    *   The database connection.
+   * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
+   *   The request stack.
    */
-  public function __construct(EntityTypeManagerInterface $manager, Connection $connection) {
-    $this->manager = $manager;
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, Connection $connection, RequestStack $request_stack) {
+    $this->entityTypeManager = $entity_type_manager;
     $this->connection = $connection;
+    $this->requestStack = $request_stack;
   }
 
   /**
@@ -46,97 +84,96 @@ class RegexRedirectRepository extends RedirectRepository {
    *
    * @param string $source_path
    *   The redirect source path.
-   * @param array $query
-   *   The redirect source path query.
    * @param string $language
    *   The language for which is the redirect.
    *
-   * @return \Drupal\regex_redirect\Entity\RegexRedirect
+   * @return \Drupal\Core\Entity\EntityInterface|null
    *   The matched redirect entity.
    *
    * @throws \Drupal\redirect\Exception\RedirectLoopException
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public function findMatchingRedirect($source_path, array $query = [], $language = Language::LANGCODE_NOT_SPECIFIED) {
-    // Checks whether the current page needs to be redirected.
-    if ($this->requiresRedirect($source_path) === FALSE) {
+  public function findMatchingRedirect($source_path, $language = Language::LANGCODE_NOT_SPECIFIED) {
+    $this->sourcePath = $source_path;
+
+    // A regex match should only be retrieved when the current page
+    // requires a redirect.
+    if ($this->requiresRedirect() === FALSE) {
       return NULL;
     }
 
-    // Load all regex redirects by source path. A direct query is used to
-    // improve performance.
-    $regex_paths = $this->connection->query('SELECT regex_redirect_source FROM {regex_redirect}')->fetchAll();
-    if (empty($regex_paths)) {
+    $redirect = $this->retrieveMatchingRedirect();
+    if ($redirect === NULL) {
       return NULL;
     }
 
-    // For each database entry, check whether there is a match with the source
-    // path. There should not be too many entries in the database to avoid
-    // performance issues. Unfortunately, checking via hashes is impossible
-    // in combination with regular expressions.
-    $rid = NULL;
-    $named_captures = NULL;
-    foreach ($regex_paths as $value) {
-      $path = $value->regex_redirect_source;
+    $this->replaceRegexWithActualUrl($redirect);
 
-      $delimiter = '/';
-      $regex_path = $delimiter . $path . $delimiter;
-
-      // Match the source url with the regex pattern of the database entry
-      // and return the matches. The entire source path is matched via regex.
-      $regex_match = preg_match($regex_path, $source_path, $matches);
-
-      // Do not run the query if there is no regex match.
-      if ($regex_match !== 1) {
-        continue;
-      }
-
-      // Retrieve the valid named captures.
-      $named_captures = [];
-      foreach ($matches as $key => $match) {
-        if (is_numeric($key)) {
-          continue;
-        }
-        $named_captures[$key] = $match;
-      }
-      // Retrieve the rid of the entity where the regex matches the source url.
-      // This should only be a single value because the create/edit form
-      // validates on duplicates and the full source url is checked via regex.
-      $rid = $this->connection->query('SELECT rid FROM {regex_redirect} WHERE regex_redirect_source = (:source_path)', [':source_path' => $path])->fetchField();
+    // Find and return chained redirects recursively.
+    if ($recursive_redirect = $this->findRedirectRecursively($redirect, $language)) {
+      // Reset matching redirects.
+      $this->matchingRedirectIds = [];
+      return $recursive_redirect;
     }
 
-    if (!empty($rid)) {
-      // Check if this is a loop.
-      if (in_array($rid, $this->foundRedirects)) {
-        throw new RedirectLoopException('/' . $source_path, $rid);
-      }
+    return $redirect;
+  }
 
-      // Load the redirect.
-      $this->foundRedirects[] = $rid;
-      $redirect = $this->load($rid);
+  /**
+   * Finds redirects based on the source path.
+   *
+   * @param string $path
+   *   The parsed source path.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface[]|null
+   *   Array of redirect entities.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  public function findBySourcePath($path) {
+    $ids = $this->entityTypeManager->getStorage('regex_redirect')->getQuery()
+      ->condition('regex_redirect_source.path', $path, 'LIKE')
+      ->execute();
 
-      // Replaced all the named capture names in the redirect with the
-      // matched values from the source.
-      $redirect_regex_url = str_replace('base:', '', $redirect->getRedirectUrl()->toUriString());
-      if (!empty($named_captures) && !empty($redirect_regex_url)) {
-        foreach ($named_captures as $key => $value) {
-          $pattern = '/<' . $key . '>/';
-          $redirect_regex_url = preg_replace($pattern, $value, $redirect_regex_url);
-        }
-      }
-      // Set the redirect with the specific url.
-      $redirect->setRedirect($redirect_regex_url);
-
-      // Find chained redirects.
-      if ($recursive = $this->findByRegexRedirect($redirect, $language)) {
-        // Reset found redirects.
-        $this->foundRedirects = [];
-        return $recursive;
-      }
-
-      return $redirect;
+    if (empty($ids)) {
+      return NULL;
     }
+    return $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($ids);
+  }
 
-    return NULL;
+  /**
+   * Load redirect entity by id.
+   *
+   * @param int $redirect_id
+   *   The redirect id.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface|null
+   *   The regex redirect entity.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  protected function load($redirect_id) {
+    return $this->entityTypeManager->getStorage('regex_redirect')->load($redirect_id);
+  }
+
+  /**
+   * Loads multiple redirect entities.
+   *
+   * @param array $redirect_ids
+   *   Redirect ids to load.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface[]
+   *   List of redirect entities.
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  protected function loadMultiple(array $redirect_ids = NULL) {
+    return $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
   }
 
   /**
@@ -147,82 +184,157 @@ class RegexRedirectRepository extends RedirectRepository {
    * @param string $language
    *   The language to use.
    *
-   * @return mixed
-   *   Return a redirect object or NULL.
+   * @return \Drupal\Core\Entity\EntityInterface|null
+   *   The matched redirect entity.
+   *
+   * @throws \Drupal\redirect\Exception\RedirectLoopException
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  protected function findByRegexRedirect(RegexRedirect $redirect, $language) {
+  protected function findRedirectRecursively(RegexRedirect $redirect, $language) {
     $uri = $redirect->getRedirectUrl();
-    // A RequestStack dependency injection should be used here, but this has
-    // to be implemented in the redirect contrib module first.
-    $base_url = \Drupal::request()->getBaseUrl();
+    $base_url = $this->requestStack->getCurrentRequest()->getBaseUrl();
     $path = ltrim(substr($uri->toString(), strlen($base_url)), '/');
-    // No queries in the regex redirect, so second argument is an empty array.
-    return $this->findMatchingRedirect($path, [], $language);
-  }
 
-  /**
-   * Finds redirects based on the source path.
-   *
-   * @param string $source_path
-   *   The redirect source path (without the query).
-   *
-   * @return \Drupal\regex_redirect\Entity\RegexRedirect[]
-   *   Array of redirect entities.
-   */
-  public function findBySourcePath($source_path) {
-    $ids = $this->manager->getStorage('regex_redirect')->getQuery()
-      ->condition('regex_redirect_source.path', $source_path, 'LIKE')
-      ->execute();
-    return $this->manager->getStorage('regex_redirect')->loadMultiple($ids);
-  }
+    // Named groups should be replaced in order to allow recursive redirects.
+    foreach ($this->namedGroupReference as $key => $value) {
+      $path = ltrim(preg_replace('/<' . $key . '>/', $value, $path), '/');
+    }
 
-  /**
-   * Load redirect entity by id.
-   *
-   * @param int $redirect_id
-   *   The redirect id.
-   *
-   * @return \Drupal\regex_redirect\Entity\RegexRedirect
-   *   The regex redirect entity.
-   */
-  public function load($redirect_id) {
-    return $this->manager->getStorage('regex_redirect')->load($redirect_id);
-  }
-
-  /**
-   * Loads multiple redirect entities.
-   *
-   * @param array $redirect_ids
-   *   Redirect ids to load.
-   *
-   * @return \Drupal\regex_redirect\Entity\RegexRedirect[]
-   *   List of redirect entities.
-   */
-  public function loadMultiple(array $redirect_ids = NULL) {
-    return $this->manager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
+    return $this->findMatchingRedirect($path, $language);
   }
 
   /**
    * Checks whether the current page needs to be redirected.
    *
-   * @param string $source_path
-   *   The redirect source path.
-   *
    * @return bool
    *   Requires redirect.
    */
-  public function requiresRedirect($source_path) {
-    // Return NULL on existing nodes and admin pages to avoid queries on
-    // all pages.
-    if (strpos($source_path, 'node/') === 0) {
+  protected function requiresRedirect() {
+    // There is no need to query all pages, therefore we skip admin pages
+    // and existing nodes.
+    if (strpos($this->sourcePath, 'node/') === 0) {
       return FALSE;
     }
-    elseif (strpos($source_path, 'admin/') === 0) {
+    elseif (strpos($this->sourcePath, 'admin/') === 0) {
       return FALSE;
     }
     else {
       return TRUE;
     }
+  }
+
+  /**
+   * Retrieve the redirect matching the source path.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface
+   *   Requires redirect.
+   *
+   * @throws \Drupal\redirect\Exception\RedirectLoopException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  protected function retrieveMatchingRedirect() {
+    // Load all regex redirects by source path. A direct query is used to
+    // improve performance.
+    $regex_redirects = $this->connection->query('SELECT rid, regex_redirect_source FROM {regex_redirect}')->fetchAll();
+    if ($regex_redirects === NULL) {
+      return NULL;
+    }
+
+    // For each database entry, check whether there is a match with the source
+    // path. There should not be too many entries in the database to avoid
+    // performance issues. Unfortunately, checking via hashes is impossible
+    // in combination with regular expressions.
+    foreach ($regex_redirects as $regex_redirect) {
+      $path = $regex_redirect->regex_redirect_source;
+      $delimiter = '/';
+      $regex_path = $delimiter . $path . $delimiter;
+
+      // Nothing needs to be done except when a match has been found.
+      // There will only be a single match due to validation on entity create.
+      if (!$this->matchSourceWithRegexPattern($regex_path)) {
+        continue;
+      }
+
+      $redirect_id = $regex_redirect->rid;
+      $this->dealWithRedirectLoop($redirect_id);
+      return $this->load($redirect_id);
+    }
+
+    return NULL;
+  }
+
+  /**
+   * Checks whether we might be stuck in a redirect loop.
+   *
+   * @param int $redirect_id
+   *   The redirect id.
+   *
+   * @throws \Drupal\redirect\Exception\RedirectLoopException
+   */
+  protected function dealWithRedirectLoop($redirect_id) {
+    // Check if this is a loop.
+    if (in_array($redirect_id, $this->matchingRedirectIds)) {
+      throw new RedirectLoopException('/' . $this->sourcePath, $redirect_id);
+    }
+
+    $this->matchingRedirectIds[] = $redirect_id;
+  }
+
+  /**
+   * Match the source url with the regex pattern.
+   *
+   * @param string $regex_path
+   *   The regex pattern.
+   *
+   * @return bool
+   *   Whether a match has been found.
+   */
+  protected function matchSourceWithRegexPattern($regex_path) {
+    // Match the source url with the regex pattern of the database entry
+    // and return the matches. The entire source path is matched via regex.
+    // The u is needed to set a multibyte utf-8 preg_match regexp.
+    // Some legacy urls have multibyte utf-8 characters in the url
+    // that need to be interpreted and redirected.
+    $regex_match = preg_match($regex_path . 'u', $this->sourcePath, $matches);
+
+    // Do not run the query if there is no regex match.
+    if ($regex_match !== 1) {
+      return FALSE;
+    }
+
+    // Retrieve the valid named captures.
+    foreach ($matches as $key => $match) {
+      if (is_numeric($key)) {
+        continue;
+      }
+      $this->namedGroupReference[$key] = $match;
+    }
+
+    return TRUE;
+  }
+
+  /**
+   * Replace the regex in the destination url with actual values.
+   *
+   * @param \Drupal\regex_redirect\Entity\RegexRedirect $redirect
+   *   The redirect object.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   */
+  protected function replaceRegexWithActualUrl(RegexRedirect $redirect) {
+    // Replaced all the named capture names in the redirect with the
+    // matched values from the source.
+    $redirect_regex_url = str_replace('base:', '', $redirect->getRedirectUrl()->toUriString());
+    foreach ($this->namedGroupReference as $key => $value) {
+      $pattern = '/<' . $key . '>/';
+      $redirect_regex_url = preg_replace($pattern, $value, $redirect_regex_url);
+    }
+
+    // Set the redirect with the specific url.
+    $redirect->setRedirect($redirect_regex_url);
   }
 
 }

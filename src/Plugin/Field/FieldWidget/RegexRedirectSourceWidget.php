@@ -3,11 +3,16 @@
 namespace Drupal\regex_redirect\Plugin\Field\FieldWidget;
 
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\WidgetBase;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Url;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\regex_redirect\RegexRedirectRepository;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Plugin implementation of the 'link' widget for the regex redirect module.
@@ -28,10 +33,68 @@ use Symfony\Component\Routing\Exception\ResourceNotFoundException;
  *   }
  * )
  */
-class RegexRedirectSourceWidget extends WidgetBase {
+class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPluginInterface {
+  /**
+   * The router service.
+   *
+   * @var \Symfony\Component\Routing\RouterInterface
+   */
+  protected $router;
+
+  /**
+   * The regex redirect repository.
+   *
+   * @var \Drupal\regex_redirect\RegexRedirectRepository
+   */
+  protected $repository;
+
+  /**
+   * Constructs a WidgetBase object.
+   *
+   * @param string $plugin_id
+   *   The plugin_id for the widget.
+   * @param mixed $plugin_definition
+   *   The plugin implementation definition.
+   * @param \Drupal\Core\Field\FieldDefinitionInterface $field_definition
+   *   The definition of the field to which the widget is associated.
+   * @param array $settings
+   *   The widget settings.
+   * @param array $third_party_settings
+   *   Any third party settings.
+   * @param \Symfony\Component\Routing\RouterInterface $router
+   *   The router service.
+   * @param \Drupal\regex_redirect\RegexRedirectRepository $repository
+   *   The regex redirect repository.
+   */
+  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, array $third_party_settings, RouterInterface $router, RegexRedirectRepository $repository) {
+    parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $third_party_settings);
+    $this->fieldDefinition = $field_definition;
+    $this->settings = $settings;
+    $this->thirdPartySettings = $third_party_settings;
+    $this->router = $router;
+    $this->repository = $repository;
+  }
 
   /**
    * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+    return new static(
+      $plugin_id,
+      $plugin_definition,
+      $configuration['field_definition'],
+      $configuration['settings'],
+      $configuration['third_party_settings'],
+      $container->get('router'),
+      $container->get('regex_redirect.repository')
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function formElement(FieldItemListInterface $items, $delta, array $element, array &$form, FormStateInterface $form_state) {
     $default_url_value = $items[$delta]->path;
@@ -63,7 +126,7 @@ class RegexRedirectSourceWidget extends WidgetBase {
         // redirect module. Also fix for dependency injections at that moment.
         // Determine if we have a valid path.
         try {
-          \Drupal::service('router')->match('/' . $form_state->getValue([
+          $this->router->match('/' . $form_state->getValue([
             'regex_redirect_source',
             0,
             'path',
@@ -79,9 +142,7 @@ class RegexRedirectSourceWidget extends WidgetBase {
         $parsed_url = UrlHelper::parse($source_path);
         $path = isset($parsed_url['path']) ? $parsed_url['path'] : NULL;
         if (!empty($path)) {
-          /** @var \Drupal\regex_redirect\RegexRedirectRepository $repository */
-          $repository = \Drupal::service('regex_redirect.repository');
-          $redirects = $repository->findBySourcePath($path);
+          $redirects = $this->repository->findBySourcePath($path);
           if (!empty($redirects)) {
             $redirect = array_shift($redirects);
             $element['status_box'][]['#markup'] = '<div class="messages messages--warning">' . $this->t('The base source path %source is already being redirected. Do you want to <a href="@edit-page">edit the existing redirect</a>?', ['%source' => $source_path, '@edit-page' => $redirect->url('edit-form')]) . '</div>';
