@@ -122,6 +122,7 @@ class RegexRedirectForm extends ContentEntityForm {
    * @throws \Drupal\Core\Entity\EntityStorageException
    */
   public function save(array $form, FormStateInterface $form_state) {
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
 
     // Set language field to equal the value set in the langcode field.
@@ -146,7 +147,7 @@ class RegexRedirectForm extends ContentEntityForm {
   protected function setDefaultOptions(RegexRedirect $redirect) {
     $source_url = urldecode($this->getRequest()->get('source'));
     if (!empty($source_url)) {
-      $redirect->setSource($source_url, []);
+      $redirect->setSource($source_url);
     }
 
     if ($this->getRequest()->get('redirect_options')) {

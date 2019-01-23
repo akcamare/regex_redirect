@@ -87,7 +87,7 @@ class RegexRedirectRepository {
    * @param string $language
    *   The language for which is the redirect.
    *
-   * @return \Drupal\Core\Entity\EntityInterface|null
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect|null
    *   The matched redirect entity.
    *
    * @throws \Drupal\redirect\Exception\RedirectLoopException
@@ -104,6 +104,7 @@ class RegexRedirectRepository {
       return NULL;
     }
 
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect|null $redirect */
     $redirect = $this->retrieveMatchingRedirect();
     if ($redirect === NULL) {
       return NULL;
@@ -127,7 +128,7 @@ class RegexRedirectRepository {
    * @param string $path
    *   The parsed source path.
    *
-   * @return \Drupal\Core\Entity\EntityInterface[]|null
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect[]|null
    *   Array of redirect entities.
    *
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
@@ -141,7 +142,10 @@ class RegexRedirectRepository {
     if (empty($ids)) {
       return NULL;
     }
-    return $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($ids);
+
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
+    $regex_redirects = $this->loadMultiple($ids);
+    return $regex_redirects;
   }
 
   /**
@@ -150,14 +154,16 @@ class RegexRedirectRepository {
    * @param int $redirect_id
    *   The redirect id.
    *
-   * @return \Drupal\Core\Entity\EntityInterface|null
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect|null
    *   The regex redirect entity.
    *
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   protected function load($redirect_id) {
-    return $this->entityTypeManager->getStorage('regex_redirect')->load($redirect_id);
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect $regex_redirect */
+    $regex_redirect = $this->entityTypeManager->getStorage('regex_redirect')->load($redirect_id);
+    return $regex_redirect;
   }
 
   /**
@@ -166,14 +172,16 @@ class RegexRedirectRepository {
    * @param array $redirect_ids
    *   Redirect ids to load.
    *
-   * @return \Drupal\Core\Entity\EntityInterface[]
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect[]
    *   List of redirect entities.
    *
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   protected function loadMultiple(array $redirect_ids = NULL) {
-    return $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
+    $regex_redirects = $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
+    return $regex_redirects;
   }
 
   /**
@@ -184,7 +192,7 @@ class RegexRedirectRepository {
    * @param string $language
    *   The language to use.
    *
-   * @return \Drupal\Core\Entity\EntityInterface|null
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect|null
    *   The matched redirect entity.
    *
    * @throws \Drupal\redirect\Exception\RedirectLoopException
@@ -228,8 +236,8 @@ class RegexRedirectRepository {
   /**
    * Retrieve the redirect matching the source path.
    *
-   * @return \Drupal\Core\Entity\EntityInterface
-   *   Requires redirect.
+   * @return \Drupal\regex_redirect\Entity\RegexRedirect|null
+   *   The regex redirect.
    *
    * @throws \Drupal\redirect\Exception\RedirectLoopException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
@@ -238,8 +246,9 @@ class RegexRedirectRepository {
   protected function retrieveMatchingRedirect() {
     // Load all regex redirects by source path. A direct query is used to
     // improve performance.
+    /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
     $regex_redirects = $this->connection->query('SELECT rid, regex_redirect_source FROM {regex_redirect}')->fetchAll();
-    if ($regex_redirects === NULL) {
+    if (empty($regex_redirects)) {
       return NULL;
     }
 

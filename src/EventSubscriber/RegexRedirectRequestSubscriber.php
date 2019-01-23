@@ -3,9 +3,7 @@
 namespace Drupal\regex_redirect\EventSubscriber;
 
 use Drupal\Core\Cache\CacheableMetadata;
-use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
-use Drupal\Core\Path\AliasManager;
 use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Url;
@@ -66,10 +64,6 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
    *   The redirect entity repository.
    * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
    *   The language manager service.
-   * @param \Drupal\Core\Path\AliasManager $alias_manager
-   *   The alias manager service.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler service.
    * @param \Drupal\redirect\RedirectChecker $redirect_checker
    *   The redirect checker service.
    * @param \Symfony\Component\Routing\RequestContext $context
@@ -77,7 +71,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
    * @param \Drupal\Core\PathProcessor\InboundPathProcessorInterface $path_processor
    *   Path processor.
    */
-  public function __construct(RegexRedirectRepository $regex_redirect_repository, LanguageManagerInterface $language_manager, AliasManager $alias_manager, ModuleHandlerInterface $module_handler, RedirectChecker $redirect_checker, RequestContext $context, InboundPathProcessorInterface $path_processor) {
+  public function __construct(RegexRedirectRepository $regex_redirect_repository, LanguageManagerInterface $language_manager, RedirectChecker $redirect_checker, RequestContext $context, InboundPathProcessorInterface $path_processor) {
     $this->regexRedirectRepository = $regex_redirect_repository;
     $this->languageManager = $language_manager;
     $this->redirectChecker = $redirect_checker;
@@ -118,6 +112,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
 
     // Retrieve a matching redirect or set a 503.
     try {
+      /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
       $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $this->languageManager->getCurrentLanguage()->getId());
     }
     catch (RedirectLoopException $e) {
