@@ -10,7 +10,7 @@ use Drupal\redirect\Exception\RedirectLoopException;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * Class RegexRedirectRepository, extends repository of the redirect module.
+ * Class RegexRedirectRepository, based on the redirect module repository.
  *
  * @package Drupal\regex_redirect
  */
