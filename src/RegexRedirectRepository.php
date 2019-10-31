@@ -78,7 +78,12 @@ class RegexRedirectRepository {
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
    *   The configuration factory.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, Connection $connection, RequestStack $request_stack, ConfigFactoryInterface $config_factory) {
+  public function __construct(
+    EntityTypeManagerInterface $entity_type_manager,
+    Connection $connection,
+    RequestStack $request_stack,
+    ConfigFactoryInterface $config_factory
+  ) {
     $this->entityTypeManager = $entity_type_manager;
     $this->connection = $connection;
     $this->requestStack = $request_stack;

@@ -3,7 +3,7 @@ administer regex redirects:
   description: 'Allows managing of regex redirects created by the user'
   restrict access: true
 
-administer regex redirects settings:
-  title: 'Administer regex redirects settings'
-  description: 'Allows managing of regex redirects settings'
+administer regex redirect settings:
+  title: 'Administer regex redirect settings'
+  description: 'Allows managing of regex redirect settings'
   restrict access: true

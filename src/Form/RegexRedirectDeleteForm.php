@@ -59,7 +59,10 @@ class RegexRedirectDeleteForm extends ContentEntityConfirmFormBase {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
     $redirect->delete();
-    $this->messenger->addMessage(t('The regex redirect %redirect has been deleted.', ['%redirect' => $redirect->getRedirectUrl()->toString()]));
+    $this->messenger->addMessage(t(
+      'The regex redirect %redirect has been deleted.',
+      ['%redirect' => $redirect->getRedirectUrl()->toString()]
+    ));
     $form_state->setRedirect('regex_redirect.list');
   }
 

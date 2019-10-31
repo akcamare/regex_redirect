@@ -150,7 +150,7 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
           // Do nothing, expected behaviour.
         }
 
-        // Warning about the path being already redirected.
+        // Warning about the path already being redirected.
         $parsed_url = UrlHelper::parse($source_path);
         $path = isset($parsed_url['path']) ? $parsed_url['path'] : NULL;
         if (!empty($path)) {

@@ -90,7 +90,7 @@ class RegexRedirect extends ContentEntityBase {
    * {@inheritdoc}
    */
   public function preSave(EntityStorageInterface $storage_controller) {
-    $this->set('hash', self::generateHash($this->regex_redirect_source->path, $this->language()->getId()));
+    $this->set('hash', self::generateHash($this->getSourceValue(), $this->language()->getId()));
   }
 
   /**
@@ -152,7 +152,7 @@ class RegexRedirect extends ContentEntityBase {
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function setSource($path) {
-    // Do not set query.
+    // Query is not supported for regex redirects.
     $this->get('regex_redirect_source')->set(0, [
       'path' => ltrim($path, '/'),
       'query' => '',
@@ -160,50 +160,37 @@ class RegexRedirect extends ContentEntityBase {
   }
 
   /**
-   * Gets the regex source URL data.
-   *
-   * @return array
-   *   Regex redirect source.
-   *
-   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   */
-  public function getSource() {
-    return $this->get('regex_redirect_source')->get(0)->getValue();
-  }
-
-  /**
-   * Gets the source base URL.
+   * Gets the regex source URL path.
    *
    * @return string
-   *   Regex redirect source url.
+   *   Regex redirect source path.
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
+  public function getSourceValue() {
+    $source = $this->get('regex_redirect_source')->first();
+    if ($source === NULL) {
+      return '';
+    }
+    return $source->getValue()['path'];
+  }
+
+ /**
+  * Gets the source base URL.
+  *
+  * @return string
+  *   Regex redirect source url.
+  *
+  * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+  */
   public function getSourceUrl() {
-    return $this->get('regex_redirect_source')->get(0)->getUrl()->toString();
+    $source = $this->get('regex_redirect_source')->first();
+    if ($source === NULL) {
+      return '';
+    }
+    return $source->getUrl()->toString();
   }
 
-  /**
-   * Gets the source URL path without a query.
-   *
-   * @return string
-   *   The source URL path, eventually with its query.
-   */
-  public function getSourcePathWithQuery() {
-    return '/' . $this->get('regex_redirect_source')->path;
-  }
-
-  /**
-   * Gets the redirect URL data.
-   *
-   * @return array
-   *   The redirect URL data.
-   *
-   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   */
-  public function getRedirect() {
-    return $this->get('redirect_redirect')->get(0)->getValue();
-  }
 
   /**
    * Sets the redirect destination URL data without any query.
@@ -232,32 +219,6 @@ class RegexRedirect extends ContentEntityBase {
    */
   public function getRedirectUrl() {
     return $this->get('redirect_redirect')->get(0)->getUrl();
-  }
-
-  /**
-   * Gets the redirect URL options.
-   *
-   * @return array
-   *   The redirect URL options.
-   */
-  public function getRedirectOptions() {
-    return $this->get('redirect_redirect')->options;
-  }
-
-  /**
-   * Gets a specific redirect URL option.
-   *
-   * @param string $key
-   *   Option key.
-   * @param mixed $default
-   *   Default value used in case option does not exist.
-   *
-   * @return mixed
-   *   The option value.
-   */
-  public function getRedirectOption($key, $default = NULL) {
-    $options = $this->getRedirectOptions();
-    return isset($options[$key]) ? $options[$key] : $default;
   }
 
   /**

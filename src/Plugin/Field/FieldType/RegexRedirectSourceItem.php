@@ -68,8 +68,6 @@ class RegexRedirectSourceItem extends FieldItemBase {
 
   /**
    * {@inheritdoc}
-   *
-   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function isEmpty() {
     return $this->path === NULL || $this->path === '';
@@ -84,8 +82,6 @@ class RegexRedirectSourceItem extends FieldItemBase {
 
   /**
    * {@inheritdoc}
-   *
-   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getUrl() {
     return Url::fromUri('base:' . $this->path);

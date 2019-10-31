@@ -167,7 +167,7 @@ class RegexRedirectForm extends ContentEntityForm {
       }
     }
 
-    $default_language = $redirect->language()->getId() ?: Language::LANGCODE_SITE_DEFAULT;
+    $default_language = $redirect->language() !== NULL ? $redirect->language()->getId() : Language::LANGCODE_SITE_DEFAULT;
     $redirect->setLanguage($this->getRequest()->get('language') ?: $default_language);
   }
 
@@ -182,7 +182,6 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The uri to redirect to.
    */
   protected function setBasicFormErrors(FormStateInterface $form_state, $source_path, $redirect_uri) {
-    // Set some basic form state errors.
     if ($source_path === '<front>') {
       $form_state->setErrorByName('regex_redirect_source', $this->t('It is not allowed to create a redirect from the front page.'));
     }
@@ -251,7 +250,10 @@ class RegexRedirectForm extends ContentEntityForm {
     $blacklisted_source_paths = \Drupal::configFactory()->get('regex_redirect.settings')->get('blacklisted_source_paths');
     foreach ($blacklisted_source_paths as $path) {
       if (strpos($source_path, ltrim($path, '/')) === 0) {
-        $form_state->setErrorByName('redirect_redirect', $this->t('Value :url is blacklisted in the configuration and may therefore not be used as source.', [':url' => $source_path]));
+        $form_state->setErrorByName('redirect_redirect', $this->t(
+          'Value :url is blacklisted in the configuration and may therefore not be used as source.',
+          [':url' => $source_path]
+        ));
 
       }
     }

@@ -120,8 +120,8 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
       $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $this->languageManager->getCurrentLanguage()->getId());
     }
     catch (RedirectLoopException $e) {
-      // This uses the RedirectLoopException as defined in the redirect
-      // contrib module.
+      // This uses the RedirectLoopException in a similar fashion to the
+      // redirect contrib module.
       $response = new Response();
       $response->setStatusCode(503);
       $response->setContent('Service unavailable');

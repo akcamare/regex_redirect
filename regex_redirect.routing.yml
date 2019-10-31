@@ -44,4 +44,4 @@ regex_redirect.admin_config:
     _form: '\Drupal\regex_redirect\Form\RegexRedirectSettingsForm'
     _title: 'Regex Redirect Settings'
   requirements:
-    _permission: 'administer regex redirects settings'
+    _permission: 'administer regex redirect settings'
