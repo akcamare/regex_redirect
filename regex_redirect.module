@@ -12,15 +12,11 @@ use Drupal\Core\Routing\RouteMatchInterface;
  * Implements hook_help().
  */
 function regex_redirect_help($route_name, RouteMatchInterface $route_match) {
-  switch ($route_name) {
-    // Main module help for the regex_redirect module.
-    case 'help.page.regex_redirect':
-      $output = '';
-      $output .= '<h3>' . t('About') . '</h3>';
-      $output .= '<pre>' . file_get_contents(__DIR__ . '/README.md') . '</pre>';
-      return $output;
-
-    default:
+  if ($route_name === 'help.page.regex_redirect') {
+    $output = '';
+    $output .= '<h3>' . t('About') . '</h3>';
+    $output .= '<pre>' . file_get_contents(__DIR__ . '/README.md') . '</pre>';
+    return $output;
   }
 }
 

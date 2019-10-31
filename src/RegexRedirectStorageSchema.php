@@ -16,12 +16,10 @@ class RegexRedirectStorageSchema extends SqlContentEntityStorageSchema {
   protected function getEntitySchema(ContentEntityTypeInterface $entity_type, $reset = FALSE) {
     $schema = parent::getEntitySchema($entity_type, $reset);
 
-    // Add indexes.
     $schema['regex_redirect']['unique keys'] += [
       'hash' => ['hash'],
     ];
     $schema['regex_redirect']['indexes'] += [
-      // Limit length to 191.
       'source_language' => [['regex_redirect_source', 191], 'language'],
     ];
 

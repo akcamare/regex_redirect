@@ -10,7 +10,7 @@
 
 ### DESCRIPTION
 
-The Regex Redirect module is a path management module for Drupal 8.
+The Regex Redirect module is a path management module for Drupal 8 and Drupal 9.
 It is an extension of the redirection API provided by the redirect module.
 
 The primary use case for this module is to:

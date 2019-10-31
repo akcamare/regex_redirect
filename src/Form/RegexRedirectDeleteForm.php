@@ -15,11 +15,19 @@ class RegexRedirectDeleteForm extends ContentEntityConfirmFormBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getQuestion() {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
-    return $this->t('Are you sure you want to delete the regex redirect from %source to %redirect?', ['%source' => $redirect->getSourceUrl(), '%redirect' => $redirect->getRedirectUrl()->toString()]);
+    return $this->t(
+      'Are you sure you want to delete the regex redirect from %source to %redirect?',
+      [
+        '%source' => $redirect->getSourceUrl(),
+        '%redirect' => $redirect->getRedirectUrl()->toString(),
+      ]
+    );
   }
 
   /**

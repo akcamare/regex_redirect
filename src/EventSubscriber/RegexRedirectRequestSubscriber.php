@@ -35,7 +35,6 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
    */
   protected $languageManager;
 
-
   /**
    * RedirectChecker object.
    *
@@ -71,7 +70,13 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
    * @param \Drupal\Core\PathProcessor\InboundPathProcessorInterface $path_processor
    *   Path processor.
    */
-  public function __construct(RegexRedirectRepository $regex_redirect_repository, LanguageManagerInterface $language_manager, RedirectChecker $redirect_checker, RequestContext $context, InboundPathProcessorInterface $path_processor) {
+  public function __construct(
+    RegexRedirectRepository $regex_redirect_repository,
+    LanguageManagerInterface $language_manager,
+    RedirectChecker $redirect_checker,
+    RequestContext $context,
+    InboundPathProcessorInterface $path_processor
+  ) {
     $this->regexRedirectRepository = $regex_redirect_repository;
     $this->languageManager = $language_manager;
     $this->redirectChecker = $redirect_checker;
@@ -110,7 +115,6 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
 
     $this->context->fromRequest($request);
 
-    // Retrieve a matching redirect or set a 503.
     try {
       /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
       $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $this->languageManager->getCurrentLanguage()->getId());
@@ -125,17 +129,13 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
       return;
     }
 
-    // Set the response.
-    if (!empty($redirect)) {
-      // Handle internal path.
+    if ($redirect !== NULL) {
       $url = $redirect->getRedirectUrl();
-      // Fix the routed url.
       if (!$url->isRouted()) {
         $uri = str_replace('base:route:', 'route:', $url->getUri());
         $url = Url::fromUri($uri);
       }
 
-      // Retrieve a response without headers.
       $response = new TrustedRedirectResponse($url->setAbsolute()->toString(), $redirect->getStatusCode(), []);
       $response->addCacheableDependency($redirect);
       $event->setResponse($response);
@@ -159,7 +159,6 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     $url->setOption('query', $query);
     $url->setAbsolute(TRUE);
 
-    // We can only check access for routed URLs.
     if (!$url->isRouted() || $this->redirectChecker->canRedirect($request, $url->getRouteName())) {
       // Add the 'rendered' cache tag, so that we can invalidate all responses
       // when settings are changed.

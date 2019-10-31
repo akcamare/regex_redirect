@@ -222,15 +222,9 @@ class RegexRedirectRepository {
   protected function requiresRedirect() {
     // There is no need to query all pages, therefore we skip admin pages
     // and existing nodes.
-    if (strpos($this->sourcePath, 'node/') === 0) {
-      return FALSE;
-    }
-    elseif (strpos($this->sourcePath, 'admin/') === 0) {
-      return FALSE;
-    }
-    else {
-      return TRUE;
-    }
+    $isNode = strpos($this->sourcePath, 'node/') === 0;
+    $isAdminPage = strpos($this->sourcePath, 'admin/') === 0;
+    return !($isNode || $isAdminPage);
   }
 
   /**
@@ -309,7 +303,6 @@ class RegexRedirectRepository {
     // that need to be interpreted and redirected.
     $regex_match = preg_match($regex_path . 'u', $this->sourcePath, $matches);
 
-    // Do not run the query if there is no regex match.
     if ($regex_match !== 1) {
       return FALSE;
     }
@@ -342,7 +335,6 @@ class RegexRedirectRepository {
       $redirect_regex_url = preg_replace($pattern, $value, $redirect_regex_url);
     }
 
-    // Set the redirect with the specific url.
     $redirect->setRedirect($redirect_regex_url);
   }
 

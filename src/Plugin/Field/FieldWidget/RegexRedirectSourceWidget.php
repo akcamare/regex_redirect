@@ -66,7 +66,15 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
    * @param \Drupal\regex_redirect\RegexRedirectRepository $repository
    *   The regex redirect repository.
    */
-  public function __construct($plugin_id, $plugin_definition, FieldDefinitionInterface $field_definition, array $settings, array $third_party_settings, RouterInterface $router, RegexRedirectRepository $repository) {
+  public function __construct(
+    $plugin_id,
+    $plugin_definition,
+    FieldDefinitionInterface $field_definition,
+    array $settings,
+    array $third_party_settings,
+    RouterInterface $router,
+    RegexRedirectRepository $repository
+  ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $third_party_settings);
     $this->fieldDefinition = $field_definition;
     $this->settings = $settings;
@@ -95,6 +103,8 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
    *
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   * @throws \Drupal\Core\Entity\EntityMalformedException
+   * @throws \Drupal\Core\Entity\Exception\UndefinedLinkTemplateException
    */
   public function formElement(FieldItemListInterface $items, $delta, array $element, array &$form, FormStateInterface $form_state) {
     $default_url_value = $items[$delta]->path;
@@ -127,12 +137,14 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
         // Determine if we have a valid path.
         try {
           $this->router->match('/' . $form_state->getValue([
-            'regex_redirect_source',
-            0,
-            'path',
-          ]));
-          $element['status_box'][]['#markup'] = '<div class="messages messages--warning">' . $this->t('The source path %path is likely a valid path. It is preferred to <a href="@url-alias">create URL aliases</a> for existing paths rather than redirects.',
-              ['%path' => $source_path, '@url-alias' => Url::fromRoute('path.admin_add')->toString()]) . '</div>';
+              'regex_redirect_source',
+              0,
+              'path',
+            ]));
+          $element['status_box'][]['#markup'] =
+            '<div class="messages messages--warning">' .
+            $this->t('The source path %path is likely a valid path. It is preferred to <a href=":url-alias">create URL aliases</a> for existing paths rather than redirects.',
+              ['%path' => $source_path, ':url-alias' => Url::fromRoute('path.admin_add')->toString()]) . '</div>';
         }
         catch (ResourceNotFoundException $e) {
           // Do nothing, expected behaviour.
@@ -145,7 +157,13 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
           $redirects = $this->repository->findBySourcePath($path);
           if (!empty($redirects)) {
             $redirect = array_shift($redirects);
-            $element['status_box'][]['#markup'] = '<div class="messages messages--warning">' . $this->t('The base source path %source is already being redirected. Do you want to <a href="@edit-page">edit the existing redirect</a>?', ['%source' => $source_path, '@edit-page' => $redirect->url('edit-form')]) . '</div>';
+            $element['status_box'][]['#markup'] =
+              '<div class="messages messages--warning">' .
+              $this->t(
+                'The base source path %source is already being redirected. Do you want to <a href=":edit-page">edit the existing redirect</a>?',
+                ['%source' => $source_path, ':edit-page' => $redirect->toUrl('edit-form')]
+              )
+              . '</div>';
           }
         }
       }

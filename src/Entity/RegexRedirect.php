@@ -90,7 +90,7 @@ class RegexRedirect extends ContentEntityBase {
    * {@inheritdoc}
    */
   public function preSave(EntityStorageInterface $storage_controller) {
-    $this->set('hash', RegexRedirect::generateHash($this->regex_redirect_source->path, $this->language()->getId()));
+    $this->set('hash', self::generateHash($this->regex_redirect_source->path, $this->language()->getId()));
   }
 
   /**
@@ -190,8 +190,7 @@ class RegexRedirect extends ContentEntityBase {
    *   The source URL path, eventually with its query.
    */
   public function getSourcePathWithQuery() {
-    $path = '/' . $this->get('regex_redirect_source')->path;
-    return $path;
+    return '/' . $this->get('regex_redirect_source')->path;
   }
 
   /**
@@ -334,11 +333,14 @@ class RegexRedirect extends ContentEntityBase {
     // The redirect source should only use internal paths.
     $fields['regex_redirect_source'] = BaseFieldDefinition::create('regex_redirect_source')
       ->setLabel(t('Redirect source'))
-      ->setDescription(t("Enter an internal Drupal path or path alias to redirect (e.g. %example1 or %example2). Fragment anchors (e.g. %anchor) are <strong>not</strong> allowed.", [
-        '%example1' => 'node/123',
-        '%example2' => 'taxonomy/term/123',
-        '%anchor' => '#anchor',
-      ]))
+      ->setDescription(t(
+        'Enter an internal Drupal path or path alias to redirect (e.g. %example1 or %example2). Fragment anchors (e.g. %anchor) are <strong>not</strong> allowed.',
+        [
+          '%example1' => 'node/123',
+          '%example2' => 'taxonomy/term/123',
+          '%anchor' => '#anchor',
+        ]
+      ))
       ->setRequired(TRUE)
       ->setTranslatable(FALSE)
       ->setDisplayOptions('form', [

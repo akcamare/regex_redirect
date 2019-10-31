@@ -41,56 +41,56 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * The entity type manager ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|EntityTypeManagerInterface
    */
   protected $entityTypeManager;
 
   /**
    * The regex redirect entity ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|RegexRedirect
    */
   protected $regexRedirect;
 
   /**
    * The regex redirect storage ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|EntityStorageInterface
    */
   protected $regexRedirectStorage;
 
   /**
    * The url ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|Url
    */
   protected $url;
 
   /**
    * The statement ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|StatementInterface
    */
   protected $statement;
 
   /**
    * The database connection ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|Connection
    */
   protected $connection;
 
   /**
    * The request ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|Request
    */
   protected $request;
 
   /**
    * The request stack ObjectProphecy.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy|RequestStack
    */
   protected $requestStack;
 
@@ -199,7 +199,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function testWithMatchingRedirect($data) {
-    $query_object = $this->getQueryObject($data);
+    $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'])->shouldBeCalled();
     $this->url->toString()->willReturn($data[0]['redirect'])->shouldBeCalled();
@@ -214,7 +214,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
-    $this->assertTrue($result instanceof EntityInterface);
+    $this->assertInstanceOf(EntityInterface::class, $result);
   }
 
   /**
@@ -289,7 +289,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function testWithMatchingRecurrentRedirects($data) {
-    $query_object = $this->getQueryObject($data);
+    $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'], $data[1]['redirect'])->shouldBeCalled();
     $this->url->toString()->willReturn($data[0]['redirect'], $data[1]['redirect'])->shouldBeCalled();
@@ -305,7 +305,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
-    $this->assertTrue($result instanceof EntityInterface);
+    $this->assertInstanceOf(EntityInterface::class, $result);
   }
 
   /**
@@ -344,7 +344,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
-    $this->assertTrue($result === NULL);
+    $this->assertNull($result);
   }
 
   /**
@@ -362,7 +362,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findMatchingRedirect('search/page');
-    $this->assertTrue($result === NULL);
+    $this->assertNull($result);
   }
 
   /**
@@ -406,7 +406,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function testWithNoMatching($data) {
-    $query_object = $this->getQueryObject($data);
+    $query_object = self::getQueryObject($data);
 
     $this->entityTypeManager->getStorage('regex_redirect')->shouldNotBeCalled();
     $this->statement->fetchAll()->willReturn($query_object)->shouldBeCalled();
@@ -414,7 +414,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
-    $this->assertTrue($result === NULL);
+    $this->assertNull($result);
   }
 
   /**
@@ -491,7 +491,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @expectedDeprecation SafeMarkup::format() is scheduled for removal in Drupal 9.0.0. Use \Drupal\Component\Render\FormattableMarkup. See https://www.drupal.org/node/2549395.
    */
   public function testForRedirectLoop($data) {
-    $query_object = $this->getQueryObject($data);
+    $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'])->shouldBeCalled();
     $this->url->toString()->willReturn($data[0]['redirect'])->shouldBeCalled();
@@ -573,7 +573,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
     $result = $regex_redirect_repository->findBySourcePath('page');
-    $this->assertTrue($result === NULL);
+    $this->assertNull($result);
   }
 
 }

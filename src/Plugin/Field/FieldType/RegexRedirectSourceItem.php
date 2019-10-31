@@ -53,19 +53,23 @@ class RegexRedirectSourceItem extends FieldItemBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Exception
    */
   public static function generateSampleValue(FieldDefinitionInterface $field_definition) {
     // Set random length for the path.
-    $domain_length = mt_rand(7, 15);
+    $domain_length = random_int(7, 15);
     $random = new Random();
 
-    $values['path'] = 'http://www.' . $random->word($domain_length);
+    $values['path'] = 'https://www.' . $random->word($domain_length);
 
     return $values;
   }
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function isEmpty() {
     return $this->path === NULL || $this->path === '';
@@ -80,6 +84,8 @@ class RegexRedirectSourceItem extends FieldItemBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function getUrl() {
     return Url::fromUri('base:' . $this->path);
