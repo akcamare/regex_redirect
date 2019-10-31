@@ -37,3 +37,11 @@ entity.regex_redirect.delete_form:
     _title: 'Delete regex redirect'
   requirements:
     _entity_access: 'regex_redirect.delete'
+
+regex_redirect.admin_config:
+  path: 'admin/config/search/redirect/regex/settings'
+  defaults:
+    _form: '\Drupal\regex_redirect\Form\RegexRedirectSettingsForm'
+    _title: 'Regex Redirect Settings'
+  requirements:
+    _permission: 'administer regex redirects settings'

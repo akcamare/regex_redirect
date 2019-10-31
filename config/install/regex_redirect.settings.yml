@@ -1,0 +1,10 @@
+blacklisted_source_paths:
+  - /admin
+  - /block
+  - /comment
+  - /media
+  - /node
+  - /system
+  - /taxonomy
+  - /user
+  - /views

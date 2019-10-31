@@ -115,6 +115,7 @@ class RegexRedirectForm extends ContentEntityForm {
 
     $this->setBasicFormErrors($form_state, $source_path, $redirect_uri);
     $this->setRegexErrors($form_state, $source_path, $redirect_uri);
+    $this->setBlackListErrors($form_state, $source_path);
     $this->hasDuplicates($form_state, $source_path);
   }
 
@@ -235,6 +236,24 @@ class RegexRedirectForm extends ContentEntityForm {
     }
     catch (\InvalidArgumentException $e) {
       // Do nothing, we want to only compare the resulting URLs.
+    }
+  }
+
+  /**
+   * Check if source has been blacklisted in configuration.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current state of the form.
+   * @param string $source_path
+   *   The source path.
+   */
+  protected function setBlackListErrors(FormStateInterface $form_state, $source_path) {
+    $blacklisted_source_paths = \Drupal::configFactory()->get('regex_redirect.settings')->get('blacklisted_source_paths');
+    foreach ($blacklisted_source_paths as $path) {
+      if (strpos($source_path, ltrim($path, '/')) === 0) {
+        $form_state->setErrorByName('redirect_redirect', $this->t('Value :url is blacklisted in the configuration and may therefore not be used as source.', [':url' => $source_path]));
+
+      }
     }
   }
 

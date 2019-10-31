@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Regex Redirect module.
+ */
+
+/**
+ * Add the 'skip redirect paths' setting.
+ */
+function regex_redirect_update_8001() {
+  $default_value = [
+    '/admin',
+    '/block',
+    '/comment',
+    '/media',
+    '/node',
+    '/system',
+    '/taxonomy',
+    '/user',
+    '/views',
+  ];
+  \Drupal::configFactory()->getEditable('regex_redirect.settings')
+    ->set('blacklisted_source_paths', $default_value)
+    ->save();
+}

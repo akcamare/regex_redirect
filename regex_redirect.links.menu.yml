@@ -10,3 +10,8 @@ regex_redirect.add:
   parent: regex_redirect.list
   route_name: regex_redirect.add
   menu_name: admin
+
+regex_redirect.admin_config:
+  title: Regex Redirect settings
+  route_name: regex_redirect.admin_config
+  parent: system.admin_config

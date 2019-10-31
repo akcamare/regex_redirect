@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\regex_redirect\Unit;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\StatementInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
@@ -95,6 +97,13 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   protected $requestStack;
 
   /**
+   * The config factory.
+   *
+   * @var \Prophecy\Prophecy\ObjectProphecy|ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
    * {@inheritdoc}
    */
   public function setUp() {
@@ -111,6 +120,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->connection = $this->prophesize(Connection::class);
     $this->request = $this->prophesize(Request::class);
     $this->requestStack = $this->prophesize(RequestStack::class);
+    $this->configFactory = $this->prophesize(ConfigFactoryInterface::class);
 
     \Drupal::setContainer($this->container);
   }
@@ -211,10 +221,22 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
     $this->request->getBaseUrl()->willReturn(Argument::any())->shouldBeCalled();
     $this->requestStack->getCurrentRequest()->willReturn($this->request->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
     $this->assertInstanceOf(EntityInterface::class, $result);
+  }
+
+  private function setConfigDefaults() {
+    $config = $this->prophesize(ImmutableConfig::class);
+    $config->get('blacklisted_source_paths')->willReturn(['/admin'])->shouldBeCalled();
+    $this->configFactory->get('regex_redirect.settings')->willReturn($config->reveal())->shouldBeCalled();
   }
 
   /**
@@ -302,8 +324,14 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
     $this->request->getBaseUrl()->willReturn('base.org')->shouldBeCalled();
     $this->requestStack->getCurrentRequest()->willReturn($this->request->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
     $this->assertInstanceOf(EntityInterface::class, $result);
   }
@@ -341,8 +369,16 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    */
   public function testForNonRequiredRedirect($data) {
     $this->connection->query(Argument::any())->shouldNotBeCalled();
+    $config = $this->prophesize(ImmutableConfig::class);
+    $config->get('blacklisted_source_paths')->willReturn(['/admin', '/node'])->shouldBeCalled();
+    $this->configFactory->get('regex_redirect.settings')->willReturn($config->reveal())->shouldBeCalled();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
     $this->assertNull($result);
   }
@@ -359,8 +395,14 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->entityTypeManager->getStorage('regex_redirect')->shouldNotBeCalled();
     $this->statement->fetchAll()->willReturn(NULL)->shouldBeCalled();
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findMatchingRedirect('search/page');
     $this->assertNull($result);
   }
@@ -411,8 +453,14 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->entityTypeManager->getStorage('regex_redirect')->shouldNotBeCalled();
     $this->statement->fetchAll()->willReturn($query_object)->shouldBeCalled();
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
     $this->assertNull($result);
   }
@@ -505,8 +553,14 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
     $this->request->getBaseUrl()->willReturn(Argument::any())->shouldBeCalled();
     $this->requestStack->getCurrentRequest()->willReturn($this->request->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $this->setExpectedException(RedirectLoopException::class);
     $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
   }
@@ -549,7 +603,12 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->regexRedirectStorage->getQuery()->willReturn($query->reveal())->shouldBeCalled();
     $this->entityTypeManager->getStorage('regex_redirect')->willReturn($this->regexRedirectStorage->reveal())->shouldBeCalled();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findBySourcePath($data['source']);
     $this->assertInstanceOf(RegexRedirect::class, $result);
   }
@@ -571,7 +630,12 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->regexRedirectStorage->getQuery()->willReturn($query->reveal())->shouldBeCalled();
     $this->entityTypeManager->getStorage('regex_redirect')->willReturn($this->regexRedirectStorage->reveal())->shouldBeCalled();
 
-    $regex_redirect_repository = new RegexRedirectRepository($this->entityTypeManager->reveal(), $this->connection->reveal(), $this->requestStack->reveal());
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
     $result = $regex_redirect_repository->findBySourcePath('page');
     $this->assertNull($result);
   }

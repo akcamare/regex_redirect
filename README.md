@@ -51,8 +51,6 @@ Examples:
 
 
 ### TODO'S
-- Make non-redirectable paths configurable.
 - Add a unit test for the RegexRedirectRequestSubscriber
 - Create kernel tests for RegexRedirect
 - Create WebTestBase tests for RegexRedirectForm
-- Handle module uninstall

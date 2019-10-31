@@ -2,6 +2,7 @@
 
 namespace Drupal\regex_redirect;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\Language;
@@ -38,6 +39,13 @@ class RegexRedirectRepository {
   protected $requestStack;
 
   /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
    * The redirect source path.
    *
    * @var string
@@ -67,11 +75,14 @@ class RegexRedirectRepository {
    *   The database connection.
    * @param \Symfony\Component\HttpFoundation\RequestStack $request_stack
    *   The request stack.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The configuration factory.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager, Connection $connection, RequestStack $request_stack) {
+  public function __construct(EntityTypeManagerInterface $entity_type_manager, Connection $connection, RequestStack $request_stack, ConfigFactoryInterface $config_factory) {
     $this->entityTypeManager = $entity_type_manager;
     $this->connection = $connection;
     $this->requestStack = $request_stack;
+    $this->configFactory = $config_factory;
   }
 
   /**
@@ -220,11 +231,13 @@ class RegexRedirectRepository {
    *   Requires redirect.
    */
   protected function requiresRedirect() {
-    // There is no need to query all pages, therefore we skip admin pages
-    // and existing nodes.
-    $isNode = strpos($this->sourcePath, 'node/') === 0;
-    $isAdminPage = strpos($this->sourcePath, 'admin/') === 0;
-    return !($isNode || $isAdminPage);
+    $blacklisted_source_paths = $this->configFactory->get('regex_redirect.settings')->get('blacklisted_source_paths');
+    foreach ($blacklisted_source_paths as $path) {
+      if (strpos($this->sourcePath, ltrim($path, '/')) === 0) {
+        return FALSE;
+      }
+    }
+    return TRUE;
   }
 
   /**

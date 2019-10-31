@@ -4,7 +4,7 @@ parameters:
 services:
   regex_redirect.repository:
     class: Drupal\regex_redirect\RegexRedirectRepository
-    arguments: ['@entity_type.manager', '@database', '@request_stack']
+    arguments: ['@entity_type.manager', '@database', '@request_stack', '@config.factory']
     tags:
       - { name: backend_overridable }
 
