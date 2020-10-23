@@ -535,8 +535,6 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   *
-   * @expectedDeprecation SafeMarkup::format() is scheduled for removal in Drupal 9.0.0. Use \Drupal\Component\Render\FormattableMarkup. See https://www.drupal.org/node/2549395.
    */
   public function testForRedirectLoop($data) {
     $query_object = self::getQueryObject($data);
