@@ -142,7 +142,7 @@ display:
           relationship: none
           group_type: group
           admin_label: ''
-          label: Titel
+          label: Title
           exclude: false
           alter:
             alter_text: false
@@ -421,7 +421,7 @@ display:
           exposed: true
           expose:
             operator_id: title_op
-            label: Titel
+            label: Title
             description: ''
             use_operator: false
             operator: title_op
@@ -633,7 +633,7 @@ display:
           order: ASC
           exposed: false
           expose:
-            label: Titel
+            label: Title
           entity_type: regex_redirect
           entity_field: title
           plugin_id: standard
