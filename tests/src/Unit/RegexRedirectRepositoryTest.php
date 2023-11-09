@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\regex_redirect\Unit;
 
+use Prophecy\PhpUnit\ProphecyTrait;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Database\Connection;
@@ -31,6 +32,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
  */
 class RegexRedirectRepositoryTest extends UnitTestCase {
 
+  use ProphecyTrait;
   use StringTranslationTrait;
 
   /**
@@ -106,7 +108,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * {@inheritdoc}
    */
-  public function setUp() {
+  public function setUp(): void {
     parent::setUp();
 
     $this->container = new ContainerBuilder();
@@ -559,7 +561,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
       $this->requestStack->reveal(),
       $this->configFactory->reveal()
     );
-    $this->setExpectedException(RedirectLoopException::class);
+    $this->expectException(RedirectLoopException::class);
     $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
   }
 

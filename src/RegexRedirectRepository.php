@@ -153,6 +153,7 @@ class RegexRedirectRepository {
   public function findBySourcePath($path) {
     $ids = $this->entityTypeManager->getStorage('regex_redirect')->getQuery()
       ->condition('regex_redirect_source.path', $path, 'LIKE')
+      ->accessCheck(FALSE)
       ->execute();
 
     if (empty($ids)) {
