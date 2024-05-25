@@ -2,8 +2,8 @@
 
 namespace Drupal\regex_redirect\Plugin\Field\FieldFormatter;
 
-use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\FormatterBase;
+use Drupal\Core\Field\FieldItemListInterface;
 
 /**
  * Implementation of the 'regex_redirect_source' formatter.

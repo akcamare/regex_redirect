@@ -6,15 +6,13 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 
 /**
- * Form for configuring the regex_redirect module.
+ * Class RegexRedirectSettingsForm.
  *
  * @package Drupal\regex_redirect\Form
  */
 class RegexRedirectSettingsForm extends ConfigFormBase {
 
   /**
-   * Settings const.
-   *
    * @var string
    */
   const SETTINGS = 'regex_redirect.settings';

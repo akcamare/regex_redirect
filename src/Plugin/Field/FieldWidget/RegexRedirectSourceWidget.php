@@ -6,9 +6,9 @@ use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Field\WidgetBase;
-use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Url;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\regex_redirect\RegexRedirectRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
@@ -73,7 +73,7 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
     array $settings,
     array $third_party_settings,
     RouterInterface $router,
-    RegexRedirectRepository $repository,
+    RegexRedirectRepository $repository
   ) {
     parent::__construct($plugin_id, $plugin_definition, $field_definition, $settings, $third_party_settings);
     $this->fieldDefinition = $field_definition;
@@ -132,15 +132,15 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
         $source_path = trim($source_path);
 
         // Warning about creating a redirect from a valid path.
-        // @todo fix exception driven logic when this has been done by
+        // @todo: fix exception driven logic when this has been done by
         // redirect module. Also fix for dependency injections at that moment.
         // Determine if we have a valid path.
         try {
           $this->router->match('/' . $form_state->getValue([
-            'regex_redirect_source',
-            0,
-            'path',
-          ]));
+              'regex_redirect_source',
+              0,
+              'path',
+            ]));
           $element['status_box'][]['#markup'] =
             '<div class="messages messages--warning">' .
             $this->t('The source path %path is likely a valid path. It is preferred to <a href=":url-alias">create URL aliases</a> for existing paths rather than redirects.',
@@ -152,7 +152,7 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
 
         // Warning about the path already being redirected.
         $parsed_url = UrlHelper::parse($source_path);
-        $path = $parsed_url['path'] ?? NULL;
+        $path = isset($parsed_url['path']) ? $parsed_url['path'] : NULL;
         if (!empty($path)) {
           $redirects = $this->repository->findBySourcePath($path);
           if (!empty($redirects)) {

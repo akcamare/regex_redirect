@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\regex_redirect\Unit;
 
+use Prophecy\PhpUnit\ProphecyTrait;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Database\Connection;
@@ -13,12 +14,11 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\Query\QueryInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
-use Drupal\redirect\Exception\RedirectLoopException;
 use Drupal\regex_redirect\Entity\RegexRedirect;
 use Drupal\regex_redirect\RegexRedirectRepository;
+use Drupal\redirect\Exception\RedirectLoopException;
 use Drupal\Tests\UnitTestCase;
 use Prophecy\Argument;
-use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -235,9 +235,6 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->assertInstanceOf(EntityInterface::class, $result);
   }
 
-  /**
-   * Set default config.
-   */
   private function setConfigDefaults() {
     $config = $this->prophesize(ImmutableConfig::class);
     $config->get('blacklisted_source_paths')->willReturn(['/admin'])->shouldBeCalled();

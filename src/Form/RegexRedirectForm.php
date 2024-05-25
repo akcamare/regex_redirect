@@ -3,7 +3,6 @@
 namespace Drupal\regex_redirect\Form;
 
 use Drupal\Component\Utility\UrlHelper;
-use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\Language;
@@ -13,34 +12,17 @@ use Drupal\Core\Url;
 use Drupal\regex_redirect\Entity\RegexRedirect;
 
 /**
- * Form for creating or editing a new regex redirect.
+ * Class RegexRedirectForm.
  *
  * @package Drupal\regex_redirect\Form
  */
 class RegexRedirectForm extends ContentEntityForm {
 
   /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * Constructs a RegexRedirectForm object.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The configuration factory.
-   */
-  public function __construct(ConfigFactoryInterface $config_factory) {
-    $this->configFactory = $config_factory;
-  }
-
-  /**
    * {@inheritdoc}
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   * @throws \Drupal\Core\Routing\MatchingRouteNotFoundException
+   * @throws MatchingRouteNotFoundException
    */
   protected function prepareEntity() {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
@@ -161,7 +143,7 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The regex redirect entity.
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   * @throws \Drupal\Core\Routing\MatchingRouteNotFoundException
+   * @throws MatchingRouteNotFoundException
    */
   protected function setDefaultOptions(RegexRedirect $redirect) {
     $source_url = urldecode($this->getRequest()->get('source'));
@@ -265,7 +247,7 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The source path.
    */
   protected function setBlackListErrors(FormStateInterface $form_state, $source_path) {
-    $blacklisted_source_paths = $this->configFactory->get('regex_redirect.settings')->get('blacklisted_source_paths');
+    $blacklisted_source_paths = \Drupal::configFactory()->get('regex_redirect.settings')->get('blacklisted_source_paths');
     foreach ($blacklisted_source_paths as $path) {
       if (strpos($source_path, ltrim($path, '/')) === 0) {
         $form_state->setErrorByName('redirect_redirect', $this->t(

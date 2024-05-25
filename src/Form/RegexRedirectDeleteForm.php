@@ -4,17 +4,14 @@ namespace Drupal\regex_redirect\Form;
 
 use Drupal\Core\Entity\ContentEntityConfirmFormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 
 /**
- * Form for deleting a regex redirect.
+ * Class RegexRedirectDeleteForm.
  *
  * @package Drupal\regex_redirect\Form
  */
 class RegexRedirectDeleteForm extends ContentEntityConfirmFormBase {
-
-  use StringTranslationTrait;
 
   /**
    * {@inheritdoc}
@@ -62,7 +59,7 @@ class RegexRedirectDeleteForm extends ContentEntityConfirmFormBase {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
     $redirect->delete();
-    $this->messenger->addMessage($this->t(
+    $this->messenger->addMessage(t(
       'The regex redirect %redirect has been deleted.',
       ['%redirect' => $redirect->getRedirectUrl()->toString()]
     ));
