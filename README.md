@@ -54,3 +54,4 @@ Examples:
 - Add a unit test for the RegexRedirectRequestSubscriber
 - Create kernel tests for RegexRedirect
 - Create WebTestBase tests for RegexRedirectForm
+- Update Repository test to use KernelTestBase (for checking access)

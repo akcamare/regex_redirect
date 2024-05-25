@@ -1,0 +1,17 @@
+{
+  "name": "drupal/regex_redirect",
+  "description": "Add redirects using regex patterns.",
+  "type": "drupal-module",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://www.drupal.org/project/regex_redirect",
+  "support": {
+    "issues": "https://www.drupal.org/project/issues/regex_redirect",
+    "source": "https://git.drupalcode.org/regex_redirect"
+  },
+  "require": {
+    "php": ">=7.1",
+    "drupal/core": "^8 || ^9 || ^10",
+    "drupal/redirect": ">=1.7"
+  }
+}
+

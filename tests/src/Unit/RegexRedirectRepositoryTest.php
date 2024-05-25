@@ -10,7 +10,6 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\Query\QueryInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\redirect\Exception\RedirectLoopException;
@@ -566,81 +565,6 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     );
     $this->expectException(RedirectLoopException::class);
     $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
-  }
-
-  /**
-   * Data provider for test.
-   */
-  public function getSourcePath() {
-    return [
-      [
-        [
-          'ids' => [1],
-          'source' => 'page',
-        ],
-      ],
-      [
-        [
-          'ids' => [2, 3, 5],
-          'source' => 'another-page',
-        ],
-      ],
-    ];
-  }
-
-  /**
-   * @covers ::findBySourcePath
-   * @dataProvider getSourcePath
-   *
-   * @throws \Drupal\redirect\Exception\RedirectLoopException
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
-   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   */
-  public function testRetrievingRedirectsBySourcePath($data) {
-    $query = $this->prophesize(QueryInterface::class);
-    $conditioned_query = $this->prophesize(QueryInterface::class);
-
-    $conditioned_query->execute()->willReturn($data['ids']);
-    $query->condition('regex_redirect_source.path', $data['source'], 'LIKE')->willReturn($conditioned_query->reveal());
-    $this->regexRedirectStorage->loadMultiple(Argument::any())->willReturn($this->regexRedirect->reveal())->shouldBeCalled();
-    $this->regexRedirectStorage->getQuery()->willReturn($query->reveal())->shouldBeCalled();
-    $this->entityTypeManager->getStorage('regex_redirect')->willReturn($this->regexRedirectStorage->reveal())->shouldBeCalled();
-
-    $regex_redirect_repository = new RegexRedirectRepository(
-      $this->entityTypeManager->reveal(),
-      $this->connection->reveal(),
-      $this->requestStack->reveal(),
-      $this->configFactory->reveal()
-    );
-    $result = $regex_redirect_repository->findBySourcePath($data['source']);
-    $this->assertInstanceOf(RegexRedirect::class, $result);
-  }
-
-  /**
-   * @covers ::findBySourcePath
-   *
-   * @throws \Drupal\redirect\Exception\RedirectLoopException
-   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
-   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
-   */
-  public function testRetrievingRedirectsBySourcePathWithNoResults() {
-    $query = $this->prophesize(QueryInterface::class);
-    $conditioned_query = $this->prophesize(QueryInterface::class);
-
-    $conditioned_query->execute()->willReturn([]);
-    $query->condition('regex_redirect_source.path', 'page', 'LIKE')->willReturn($conditioned_query->reveal());
-    $this->regexRedirectStorage->loadMultiple(Argument::any())->shouldNotBeCalled();
-    $this->regexRedirectStorage->getQuery()->willReturn($query->reveal())->shouldBeCalled();
-    $this->entityTypeManager->getStorage('regex_redirect')->willReturn($this->regexRedirectStorage->reveal())->shouldBeCalled();
-
-    $regex_redirect_repository = new RegexRedirectRepository(
-      $this->entityTypeManager->reveal(),
-      $this->connection->reveal(),
-      $this->requestStack->reveal(),
-      $this->configFactory->reveal()
-    );
-    $result = $regex_redirect_repository->findBySourcePath('page');
-    $this->assertNull($result);
   }
 
 }

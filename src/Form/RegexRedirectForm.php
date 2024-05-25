@@ -135,6 +135,8 @@ class RegexRedirectForm extends ContentEntityForm {
     $this->setRegexErrors($form_state, $source_path, $redirect_uri);
     $this->setBlackListErrors($form_state, $source_path);
     $this->hasDuplicates($form_state, $source_path);
+
+    return parent::validateForm($form, $form_state);
   }
 
   /**
@@ -149,9 +151,11 @@ class RegexRedirectForm extends ContentEntityForm {
     $redirect->setLanguage($form['langcode']['#value']);
     $redirect->setTitle($form['title']['#value']);
 
-    $this->entity->save();
+    $saved_status = $this->entity->save();
     $this->messenger()->addMessage($this->t('The redirect has been saved.'));
     $form_state->setRedirect('regex_redirect.list');
+
+    return $saved_status;
   }
 
   /**
