@@ -33,7 +33,7 @@ function regex_redirect_status_code_options($code = NULL) {
   $codes = [
     301 => t('301 Moved Permanently'),
   ];
-  return isset($codes[$code]) ? $codes[$code] : $codes;
+  return $codes[$code] ?? $codes;
 }
 
 /**

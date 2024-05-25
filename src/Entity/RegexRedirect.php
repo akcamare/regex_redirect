@@ -175,14 +175,14 @@ class RegexRedirect extends ContentEntityBase {
     return $source->getValue()['path'];
   }
 
- /**
-  * Gets the source base URL.
-  *
-  * @return string
-  *   Regex redirect source url.
-  *
-  * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-  */
+  /**
+   * Gets the source base URL.
+   *
+   * @return string
+   *   Regex redirect source url.
+   *
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   */
   public function getSourceUrl() {
     $source = $this->get('regex_redirect_source')->first();
     if ($source === NULL) {
@@ -190,7 +190,6 @@ class RegexRedirect extends ContentEntityBase {
     }
     return $source->getUrl()->toString();
   }
-
 
   /**
    * Sets the redirect destination URL data without any query.
