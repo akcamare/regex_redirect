@@ -9,9 +9,9 @@
     "source": "https://git.drupalcode.org/regex_redirect"
   },
   "require": {
-    "php": ">=7.1",
-    "drupal/core": "^8 || ^9 || ^10",
-    "drupal/redirect": ">=1.7"
+    "php": ">=8.1",
+    "drupal/core": "^10",
+    "drupal/redirect": ">=1.9"
   }
 }
 
