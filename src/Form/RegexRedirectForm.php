@@ -75,7 +75,7 @@ class RegexRedirectForm extends ContentEntityForm {
       $this->t('Enter an internal url regex path with named captures. For example: page\/old\/(?P&lt;nr&gt;[0-9a-z]+). Please be aware that certain characters such as "$" need to be escaped due to it being part of a replacement string.');
     $form['regex_redirect_source']['widget'][0]['path']['#size'] = 120;
     $form['redirect_redirect']['widget'][0]['uri']['#description'] =
-      $this->t('Enter an internal url path with a leading slash and named capture variables between angular brackets. For example: /page/new/&lt;nr&gt;.');
+      $this->t('Enter an internal URL path with a leading slash and named capture variables between angular brackets. For example: /page/new/&lt;nr&gt;. You can enter any internal page. If you use &lt;nr&gt;, it will be replaced from the source.');
     $form['redirect_redirect']['widget'][0]['uri']['#size'] = 120;
     $form['status_code'] = [
       '#type' => 'select',
@@ -217,9 +217,6 @@ class RegexRedirectForm extends ContentEntityForm {
 
     if (preg_match($source_regex, NULL) === FALSE) {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The regex redirect source must be a regex pattern.'));
-    }
-    if (preg_match('/<(.*?)>/', $redirect_regex) !== 1) {
-      $form_state->setErrorByName('redirect_redirect', $this->t('The regex redirect redirect must contain a named capture (value between <> brackets).'));
     }
 
     try {
