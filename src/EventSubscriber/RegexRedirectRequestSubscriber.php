@@ -110,7 +110,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
 
     // Do the inbound processing so that for example language prefixes are
     // removed.
-    $path = $this->pathProcessor->processInbound($request->getPathInfo(), $request);
+    $path = $this->pathProcessor->processInbound($request->getRequestUri(), $request);
     $path = ltrim($path, '/');
 
     $this->context->fromRequest($request);

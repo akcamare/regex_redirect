@@ -72,7 +72,7 @@ class RegexRedirectForm extends ContentEntityForm {
 
     $form['regex_redirect_source']['widget'][0]['path']['#title'] = $this->t('Redirect source');
     $form['regex_redirect_source']['widget'][0]['path']['#description'] =
-      $this->t('Enter an internal url regex path with named captures. For example: page\/old\/(?P&lt;nr&gt;[0-9a-z]+). Please be aware that certain characters such as "$" need to be escaped due to it being part of a replacement string.');
+      $this->t('Enter an internal url regex path with named captures. For example: page\/old\/(?P&lt;nr&gt;[0-9a-z]+). Please be aware that certain characters such as "$", or "?" need to be escaped due to it being part of a replacement string.');
     $form['regex_redirect_source']['widget'][0]['path']['#size'] = 120;
     $form['redirect_redirect']['widget'][0]['uri']['#description'] =
       $this->t('Enter an internal url path with a leading slash and named capture variables between angular brackets. For example: /page/new/&lt;nr&gt;.');
