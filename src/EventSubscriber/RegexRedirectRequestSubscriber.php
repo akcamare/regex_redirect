@@ -133,7 +133,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
       $url = $redirect->getRedirectUrl();
       if (!$url->isRouted()) {
         $uri = str_replace('base:route:', 'route:', $url->getUri());
-        $url = Url::fromUri($uri);
+        $url = Url::fromUri($uri, $url->getOptions());
       }
 
       $response = new TrustedRedirectResponse($url->setAbsolute()->toString(), $redirect->getStatusCode(), []);
