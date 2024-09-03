@@ -213,7 +213,6 @@ class RegexRedirectForm extends ContentEntityForm {
     // Set the regex delimiter in code to avoid issues with leading slash.
     $delimiter = '/';
     $source_regex = $delimiter . trim($source_path) . $delimiter;
-    $redirect_regex = str_replace('internal:', '', $redirect_uri);
 
     if (preg_match($source_regex, NULL) === FALSE) {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The regex redirect source must be a regex pattern.'));
