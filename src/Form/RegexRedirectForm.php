@@ -10,6 +10,7 @@ use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Routing\MatchingRouteNotFoundException;
 use Drupal\Core\Url;
 use Drupal\regex_redirect\Entity\RegexRedirect;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 
 /**
  * Form for creating or editing a new regex redirect.
@@ -237,7 +238,7 @@ class RegexRedirectForm extends ContentEntityForm {
         $form_state->setErrorByName('redirect_redirect', $this->t('You are attempting to redirect the page to itself. This will result in an infinite loop.'));
       }
     }
-    catch (\InvalidArgumentException $e) {
+    catch (\InvalidArgumentException|BadRequestException $e) {
       // Do nothing, we want to only compare the resulting URLs.
     }
   }

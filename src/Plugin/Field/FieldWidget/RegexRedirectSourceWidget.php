@@ -11,6 +11,7 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Url;
 use Drupal\regex_redirect\RegexRedirectRepository;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -146,7 +147,7 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
             $this->t('The source path %path is likely a valid path. It is preferred to <a href=":url-alias">create URL aliases</a> for existing paths rather than redirects.',
               ['%path' => $source_path, ':url-alias' => Url::fromRoute('path.admin_add')->toString()]) . '</div>';
         }
-        catch (ResourceNotFoundException $e) {
+        catch (ResourceNotFoundException|BadRequestException $e) {
           // Do nothing, expected behaviour.
         }
 
