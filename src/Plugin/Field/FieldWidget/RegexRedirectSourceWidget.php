@@ -161,7 +161,7 @@ class RegexRedirectSourceWidget extends WidgetBase implements ContainerFactoryPl
               '<div class="messages messages--warning">' .
               $this->t(
                 'The base source path %source is already being redirected. Do you want to <a href=":edit-page">edit the existing redirect</a>?',
-                ['%source' => $source_path, ':edit-page' => $redirect->toUrl('edit-form')]
+                ['%source' => $source_path, ':edit-page' => $redirect->toUrl('edit-form')->toString()]
               )
               . '</div>';
           }
