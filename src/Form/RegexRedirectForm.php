@@ -294,7 +294,7 @@ class RegexRedirectForm extends ContentEntityForm {
             'The source path %source is already being redirected. Do you want to <a href=":edit-page">edit the existing redirect</a>?',
             [
               '%source' => $source_path,
-              ':edit-page' => $redirect->toUrl('edit-form'),
+              ':edit-page' => $redirect->toUrl('edit-form')->toString(),
             ]
           )
         );
