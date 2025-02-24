@@ -10,6 +10,6 @@ services:
 
   regex_redirect.request_subscriber:
     class: Drupal\regex_redirect\EventSubscriber\RegexRedirectRequestSubscriber
-    arguments: ['@regex_redirect.repository', '@language_manager', '@redirect.checker', '@router.request_context', '@path_processor_manager']
+    arguments: ['@regex_redirect.repository', '@language_manager', '@redirect.checker', '@router.request_context', '@path_processor_manager', '@path_alias.manager']
     tags:
       - { name: event_subscriber }

@@ -7,6 +7,7 @@ use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Url;
+use Drupal\path_alias\AliasManagerInterface;
 use Drupal\redirect\Exception\RedirectLoopException;
 use Drupal\redirect\RedirectChecker;
 use Drupal\regex_redirect\RegexRedirectRepository;
@@ -57,6 +58,13 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
   protected $pathProcessor;
 
   /**
+   * Path alias manager.
+   *
+   * @var \Drupal\path_alias\AliasManagerInterface
+   */
+  protected $aliasManager;
+
+  /**
    * Constructs a RegexRedirectRequestSubscriber object.
    *
    * @param \Drupal\regex_redirect\RegexRedirectRepository $regex_redirect_repository
@@ -69,6 +77,8 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
    *   Request context.
    * @param \Drupal\Core\PathProcessor\InboundPathProcessorInterface $path_processor
    *   Path processor.
+   * @param \Drupal\path_alias\AliasManagerInterface $alias_manager
+   *   Alias manager.
    */
   public function __construct(
     RegexRedirectRepository $regex_redirect_repository,
@@ -76,12 +86,14 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     RedirectChecker $redirect_checker,
     RequestContext $context,
     InboundPathProcessorInterface $path_processor,
+    AliasManagerInterface $alias_manager,
   ) {
     $this->regexRedirectRepository = $regex_redirect_repository;
     $this->languageManager = $language_manager;
     $this->redirectChecker = $redirect_checker;
     $this->context = $context;
     $this->pathProcessor = $path_processor;
+    $this->aliasManager = $alias_manager;
   }
 
   /**
@@ -111,13 +123,18 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     // Do the inbound processing so that for example language prefixes are
     // removed.
     $path = $this->pathProcessor->processInbound($request->getPathInfo(), $request);
+    $path_alias = $this->aliasManager->getAliasByPath($path);
     $path = ltrim($path, '/');
+    $path_alias = ltrim($path_alias, '/');
 
     $this->context->fromRequest($request);
+    $lang_id = $this->languageManager->getCurrentLanguage()->getId();
 
     try {
-      /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
-      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $this->languageManager->getCurrentLanguage()->getId());
+      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $lang_id);
+      if (!$redirect && $path !== $path_alias) {
+        $redirect = $this->regexRedirectRepository->findMatchingRedirect($path_alias, $lang_id);
+      }
     }
     catch (RedirectLoopException $e) {
       // This uses the RedirectLoopException in a similar fashion to the
