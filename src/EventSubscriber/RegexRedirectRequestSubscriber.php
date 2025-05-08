@@ -128,12 +128,12 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     $path_alias = ltrim($path_alias, '/');
 
     $this->context->fromRequest($request);
-    $lang_id = $this->languageManager->getCurrentLanguage()->getId();
+    $langcode = $this->languageManager->getCurrentLanguage()->getId();
 
     try {
-      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $lang_id);
+      $redirect = $this->regexRedirectRepository->findMatchingRedirect($path, $langcode);
       if (!$redirect && $path !== $path_alias) {
-        $redirect = $this->regexRedirectRepository->findMatchingRedirect($path_alias, $lang_id);
+        $redirect = $this->regexRedirectRepository->findMatchingRedirect($path_alias, $langcode);
       }
     }
     catch (RedirectLoopException $e) {
