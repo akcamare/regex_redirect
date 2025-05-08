@@ -110,8 +110,13 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
 
     // Do the inbound processing so that for example language prefixes are
     // removed.
-    $path = $this->pathProcessor->processInbound($request->getRequestUri(), $request);
-    $path = ltrim($path, '/');
+    $path = $this->pathProcessor->processInbound($request->getPathInfo(), $request);
+    // We need to use the raw value here - Request::getQueryString() will
+    // normalize the query and sort the parameters.
+    $query = $request->server->get('QUERY_STRING');
+    if ($query) {
+      $path = $path . '?' . $query;
+    }
 
     $this->context->fromRequest($request);
 
