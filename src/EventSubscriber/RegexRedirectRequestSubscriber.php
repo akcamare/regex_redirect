@@ -111,7 +111,12 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     // Do the inbound processing so that for example language prefixes are
     // removed.
     $path = $this->pathProcessor->processInbound($request->getPathInfo(), $request);
-    $path = ltrim($path, '/');
+    // We need to use the raw value here - Request::getQueryString() will
+    // normalize the query and sort the parameters.
+    $query = $request->server->get('QUERY_STRING');
+    if ($query) {
+      $path = $path . '?' . $query;
+    }
 
     $this->context->fromRequest($request);
 
@@ -133,7 +138,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
       $url = $redirect->getRedirectUrl();
       if (!$url->isRouted()) {
         $uri = str_replace('base:route:', 'route:', $url->getUri());
-        $url = Url::fromUri($uri);
+        $url = Url::fromUri($uri, $url->getOptions());
       }
 
       $response = new TrustedRedirectResponse($url->setAbsolute()->toString(), $redirect->getStatusCode(), []);

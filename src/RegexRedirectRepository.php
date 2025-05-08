@@ -112,7 +112,7 @@ class RegexRedirectRepository {
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
   public function findMatchingRedirect($source_path, $language = Language::LANGCODE_NOT_SPECIFIED) {
-    $this->sourcePath = $source_path;
+    $this->sourcePath = urldecode($source_path);
 
     // A regex match should only be retrieved when the current page
     // requires a redirect.
@@ -186,7 +186,7 @@ class RegexRedirectRepository {
   /**
    * Loads multiple redirect entities.
    *
-   * @param array $redirect_ids
+   * @param ?array $redirect_ids
    *   Redirect ids to load.
    *
    * @return \Drupal\regex_redirect\Entity\RegexRedirect[]
@@ -195,7 +195,7 @@ class RegexRedirectRepository {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  protected function loadMultiple(array $redirect_ids = NULL) {
+  protected function loadMultiple(?array $redirect_ids = NULL) {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
     $regex_redirects = $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
     return $regex_redirects;
@@ -348,10 +348,10 @@ class RegexRedirectRepository {
   protected function replaceRegexWithActualUrl(RegexRedirect $redirect) {
     // Replaced all the named capture names in the redirect with the
     // matched values from the source.
-    $redirect_regex_url = str_replace('base:', '', $redirect->getRedirectUrl()->toUriString());
+    $redirect_regex_url = urldecode(str_replace('base:', '', $redirect->getRedirectUrl()->toUriString()));
     foreach ($this->namedGroupReference as $key => $value) {
       $pattern = '/<' . $key . '>/';
-      $redirect_regex_url = preg_replace($pattern, $value, $redirect_regex_url);
+      $redirect_regex_url = preg_replace($pattern, urlencode($value), $redirect_regex_url);
     }
 
     $redirect->setRedirect($redirect_regex_url);
