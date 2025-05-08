@@ -6,7 +6,6 @@ use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
-use Drupal\path_alias\AliasManagerInterface;
 use Drupal\redirect\RedirectChecker;
 use Drupal\regex_redirect\EventSubscriber\RegexRedirectRequestSubscriber;
 use Drupal\regex_redirect\RegexRedirectRepository;
@@ -38,13 +37,6 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
   protected $pathProcessor;
 
   /**
-   * Alias manager.
-   *
-   * @var \Prophecy\Prophecy\ObjectProphecy|AliasManagerInterface
-   */
-  protected $aliasManager;
-
-  /**
    * The language manager service.
    *
    * @var \Prophecy\Prophecy\ObjectProphecy|LanguageManagerInterface
@@ -59,7 +51,6 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
 
     $this->checker = $this->prophesize(RedirectChecker::class);
     $this->pathProcessor = $this->prophesize(InboundPathProcessorInterface::class);
-    $this->aliasManager = $this->prophesize(AliasManagerInterface::class);
     $this->languageManager = $this->prophesize(LanguageManagerInterface::class);
   }
 
@@ -102,7 +93,6 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
 
     $this->checker->canRedirect(Argument::any())->willReturn(TRUE)->shouldBeCalled();
     $this->languageManager->getCurrentLanguage()->willReturn($language->reveal());
-    $this->aliasManager->getAliasByPath('/' . $data[0]['actual'])->willReturn('/' . $data[0]['actual'])->shouldBeCalled();
 
     $parsed = parse_url($data[0]['actual']);
     $this->pathProcessor->processInbound('/' . $parsed['path'], Argument::any())->willReturn('/' . $parsed['path'])->shouldBeCalled();
@@ -119,8 +109,7 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
       $this->languageManager->reveal(),
       $this->checker->reveal(),
       new RequestContext(),
-      $this->pathProcessor->reveal(),
-      $this->aliasManager->reveal(),
+      $this->pathProcessor->reveal()
     );
 
     // Run the main redirect method.
@@ -133,7 +122,7 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
   /**
    * Gets request event object.
    *
-   * @param $url
+   * @param string $url
    *   The url.
    *
    * @return \Symfony\Component\HttpKernel\Event\RequestEvent
@@ -144,4 +133,5 @@ class RegexRedirectRequestSubscriberTest extends RegexRedirectTestBase {
     $prophecy = $this->prophesize(HttpKernelInterface::class);
     return new RequestEvent($prophecy->reveal(), $request, HttpKernelInterface::MAIN_REQUEST);
   }
+
 }

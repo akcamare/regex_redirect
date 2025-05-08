@@ -186,7 +186,7 @@ class RegexRedirectRepository {
   /**
    * Loads multiple redirect entities.
    *
-   * @param array $redirect_ids
+   * @param ?array $redirect_ids
    *   Redirect ids to load.
    *
    * @return \Drupal\regex_redirect\Entity\RegexRedirect[]
@@ -195,7 +195,7 @@ class RegexRedirectRepository {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  protected function loadMultiple(array $redirect_ids = NULL) {
+  protected function loadMultiple(?array $redirect_ids = NULL) {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
     $regex_redirects = $this->entityTypeManager->getStorage('regex_redirect')->loadMultiple($redirect_ids);
     return $regex_redirects;
