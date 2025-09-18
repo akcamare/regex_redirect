@@ -209,7 +209,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public static function testWithMatchingRedirect($data) {
+  public function testWithMatchingRedirect($data) {
     $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'])->shouldBeCalled();
@@ -314,7 +314,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public static function testWithMatchingRecurrentRedirects($data) {
+  public function testWithMatchingRecurrentRedirects($data) {
     $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'], $data[1]['redirect'])->shouldBeCalled();
@@ -371,7 +371,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public static function testForNonRequiredRedirect($data) {
+  public function testForNonRequiredRedirect($data) {
     $this->connection->query(Argument::any())->shouldNotBeCalled();
     $config = $this->prophesize(ImmutableConfig::class);
     $config->get('blacklisted_source_paths')->willReturn(['/admin', '/node'])->shouldBeCalled();
@@ -451,7 +451,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public static function testWithNoMatching($data) {
+  public function testWithNoMatching($data) {
     $query_object = self::getQueryObject($data);
 
     $this->entityTypeManager->getStorage('regex_redirect')->shouldNotBeCalled();
@@ -540,7 +540,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  public static function testForRedirectLoop($data) {
+  public function testForRedirectLoop($data) {
     $query_object = self::getQueryObject($data);
 
     $this->url->toUriString()->willReturn($data[0]['redirect'])->shouldBeCalled();
