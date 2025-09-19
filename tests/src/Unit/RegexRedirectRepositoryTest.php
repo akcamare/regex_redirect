@@ -150,7 +150,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * Data provider for test.
    */
-  public function getValidRedirects() {
+  public static function getValidRedirects() {
     return [
       [
         [
@@ -246,7 +246,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * Data provider for test.
    */
-  public function getValidRecursiveRedirects() {
+  public static function getValidRecursiveRedirects() {
     return [
       [
         [
@@ -343,7 +343,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * Data provider for test.
    */
-  public function getNonRedirects() {
+  public static function getNonRedirects() {
     return [
       [
         [
@@ -414,7 +414,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * Data provider for test.
    */
-  public function getRedirectsWithoutMatches() {
+  public static function getRedirectsWithoutMatches() {
     return [
       [
         [
@@ -472,7 +472,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   /**
    * Data provider for test.
    */
-  public function getRedirectLoopData() {
+  public static function getRedirectLoopData() {
     return [
       [
         [
