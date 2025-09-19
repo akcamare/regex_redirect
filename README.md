@@ -1,4 +1,4 @@
-#Regex Redirect 8.x-1.x
+#Regex Redirect
 
 ##CONTENTS OF THIS FILE
 
@@ -44,13 +44,14 @@ The module is installed is the [regular manner](https://www.drupal.org/node/1897
        
 Examples:
 
-| Source | Path |
-| --- | --- |
-| node&#92;/(?P&lt;id&gt;[0-9&#92;.]+) | news/&lt;id&gt; |
-| page&#92;/(?P&lt;id&gt;[0-9&#92;.]+)&#92;/(?P&lt;month&gt;[a-z&#92;-]+) | event/&lt;id&gt;/date/&lt;month&gt; |
+| Source | Target                               |
+| --- |--------------------------------------|
+| node&#92;/(?P&lt;id&gt;[0-9&#92;.]+) | /news/&lt;id&gt;                     |
+| page&#92;/(?P&lt;id&gt;[0-9&#92;.]+)&#92;/(?P&lt;month&gt;[a-z&#92;-]+) | /event/&lt;id&gt;/date/&lt;month&gt; |
 
 
 ### TODO'S
 - Add a unit test for the RegexRedirectRequestSubscriber
 - Create kernel tests for RegexRedirect
 - Create WebTestBase tests for RegexRedirectForm
+- Update Repository test to use KernelTestBase (for checking access)

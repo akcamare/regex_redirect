@@ -12,7 +12,7 @@ use Drupal\Core\Url;
 use Drupal\regex_redirect\Entity\RegexRedirect;
 
 /**
- * Class RegexRedirectForm.
+ * Form for creating or editing a new regex redirect.
  *
  * @package Drupal\regex_redirect\Form
  */
@@ -22,7 +22,7 @@ class RegexRedirectForm extends ContentEntityForm {
    * {@inheritdoc}
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   * @throws MatchingRouteNotFoundException
+   * @throws \Drupal\Core\Routing\MatchingRouteNotFoundException
    */
   protected function prepareEntity() {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
@@ -117,6 +117,8 @@ class RegexRedirectForm extends ContentEntityForm {
     $this->setRegexErrors($form_state, $source_path, $redirect_uri);
     $this->setBlackListErrors($form_state, $source_path);
     $this->hasDuplicates($form_state, $source_path);
+
+    return parent::validateForm($form, $form_state);
   }
 
   /**
@@ -131,9 +133,11 @@ class RegexRedirectForm extends ContentEntityForm {
     $redirect->setLanguage($form['langcode']['#value']);
     $redirect->setTitle($form['title']['#value']);
 
-    $this->entity->save();
+    $saved_status = $this->entity->save();
     $this->messenger()->addMessage($this->t('The redirect has been saved.'));
     $form_state->setRedirect('regex_redirect.list');
+
+    return $saved_status;
   }
 
   /**
@@ -143,10 +147,10 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The regex redirect entity.
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
-   * @throws MatchingRouteNotFoundException
+   * @throws \Drupal\Core\Routing\MatchingRouteNotFoundException
    */
   protected function setDefaultOptions(RegexRedirect $redirect) {
-    $source_url = urldecode($this->getRequest()->get('source'));
+    $source_url = urldecode($this->getRequest()->get('source') ?? '');
     if (!empty($source_url)) {
       $redirect->setSource($source_url);
     }
@@ -214,7 +218,7 @@ class RegexRedirectForm extends ContentEntityForm {
     $delimiter = '/';
     $source_regex = $delimiter . trim($source_path) . $delimiter;
 
-    if (preg_match($source_regex, NULL) === FALSE) {
+    if (preg_match($source_regex, '') === FALSE) {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The regex redirect source must be a regex pattern.'));
     }
 
@@ -243,7 +247,7 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The source path.
    */
   protected function setBlackListErrors(FormStateInterface $form_state, $source_path) {
-    $blacklisted_source_paths = \Drupal::configFactory()->get('regex_redirect.settings')->get('blacklisted_source_paths');
+    $blacklisted_source_paths = parent::config('regex_redirect.settings')->get('blacklisted_source_paths');
     foreach ($blacklisted_source_paths as $path) {
       if (strpos($source_path, ltrim($path, '/')) === 0) {
         $form_state->setErrorByName('redirect_redirect', $this->t(

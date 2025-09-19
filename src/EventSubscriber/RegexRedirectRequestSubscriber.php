@@ -2,17 +2,17 @@
 
 namespace Drupal\regex_redirect\EventSubscriber;
 
-use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\TrustedRedirectResponse;
 use Drupal\Core\Url;
-use Drupal\regex_redirect\RegexRedirectRepository;
 use Drupal\redirect\Exception\RedirectLoopException;
 use Drupal\redirect\RedirectChecker;
+use Drupal\regex_redirect\RegexRedirectRepository;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\RequestContext;
 
@@ -75,7 +75,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
     LanguageManagerInterface $language_manager,
     RedirectChecker $redirect_checker,
     RequestContext $context,
-    InboundPathProcessorInterface $path_processor
+    InboundPathProcessorInterface $path_processor,
   ) {
     $this->regexRedirectRepository = $regex_redirect_repository;
     $this->languageManager = $language_manager;
@@ -171,7 +171,7 @@ class RegexRedirectRequestSubscriber implements EventSubscriberInterface {
   /**
    * {@inheritdoc}
    */
-  public static function getSubscribedEvents() {
+  public static function getSubscribedEvents(): array {
     // This needs to run before RouterListener::onKernelRequest(), which has
     // a priority of 32. Otherwise, that aborts the request if no matching
     // route is found.

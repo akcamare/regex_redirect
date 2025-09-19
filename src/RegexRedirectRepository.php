@@ -6,8 +6,8 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Language\Language;
-use Drupal\regex_redirect\Entity\RegexRedirect;
 use Drupal\redirect\Exception\RedirectLoopException;
+use Drupal\regex_redirect\Entity\RegexRedirect;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -82,7 +82,7 @@ class RegexRedirectRepository {
     EntityTypeManagerInterface $entity_type_manager,
     Connection $connection,
     RequestStack $request_stack,
-    ConfigFactoryInterface $config_factory
+    ConfigFactoryInterface $config_factory,
   ) {
     $this->entityTypeManager = $entity_type_manager;
     $this->connection = $connection;
@@ -153,7 +153,7 @@ class RegexRedirectRepository {
   public function findBySourcePath($path) {
     $ids = $this->entityTypeManager->getStorage('regex_redirect')->getQuery()
       ->condition('regex_redirect_source.path', $path, 'LIKE')
-      ->accessCheck(FALSE)
+      ->accessCheck(TRUE)
       ->execute();
 
     if (empty($ids)) {
