@@ -6,6 +6,21 @@
  */
 
 /**
+ * Implements hook_install().
+ */
+function regex_redirect_install() {
+  // Ensure the entity schema is properly installed.
+  $entity_type_manager = \Drupal::entityTypeManager();
+  $entity_definition_update_manager = \Drupal::entityDefinitionUpdateManager();
+
+  // Check if the entity type is defined but schema is missing.
+  $entity_type = $entity_type_manager->getDefinition('regex_redirect', FALSE);
+  if ($entity_type && !$entity_definition_update_manager->getEntityType('regex_redirect')) {
+    $entity_definition_update_manager->installEntityType($entity_type);
+  }
+}
+
+/**
  * Add the 'skip redirect paths' setting.
  */
 function regex_redirect_update_8001() {
