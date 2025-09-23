@@ -121,7 +121,7 @@ class RegexRedirectRepository {
     }
 
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect|null $redirect */
-    $redirect = $this->retrieveMatchingRedirect();
+    $redirect = $this->retrieveMatchingRedirect($language);
     if ($redirect === NULL) {
       return NULL;
     }
@@ -249,6 +249,9 @@ class RegexRedirectRepository {
   /**
    * Retrieve the redirect matching the source path.
    *
+   * @param string $language
+   *   The language code to match.
+   *
    * @return \Drupal\regex_redirect\Entity\RegexRedirect|null
    *   The regex redirect.
    *
@@ -256,7 +259,7 @@ class RegexRedirectRepository {
    * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
    * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
    */
-  protected function retrieveMatchingRedirect() {
+  protected function retrieveMatchingRedirect($language = Language::LANGCODE_NOT_SPECIFIED) {
     // Load all regex redirects by source path. A direct query is used to
     // improve performance.
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect[] $regex_redirects */
@@ -281,8 +284,16 @@ class RegexRedirectRepository {
       }
 
       $redirect_id = $regex_redirect->rid;
+      $redirect = $this->load($redirect_id);
+
+      // Check if the redirect's language is compatible with the requested language.
+      $redirect_language = $redirect->language()->getId();
+      if ($redirect_language !== Language::LANGCODE_NOT_SPECIFIED && $redirect_language !== $language) {
+        continue;
+      }
+
       $this->dealWithRedirectLoop($redirect_id);
-      return $this->load($redirect_id);
+      return $redirect;
     }
 
     return NULL;

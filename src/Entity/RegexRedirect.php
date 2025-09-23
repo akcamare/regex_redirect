@@ -195,15 +195,25 @@ class RegexRedirect extends ContentEntityBase {
    * Sets the redirect destination URL data without any query.
    *
    * @param string $url
-   *   The base url of the redirect destination.
+   *   The base url of the redirect destination. Can be an entity URI (e.g. 'entity:node/123')
+   *   or an internal path (e.g. '/page/new/<nr>').
    * @param array $options
    *   The source url options.
    *
    * @throws \Drupal\Core\TypedData\Exception\MissingDataException
    */
   public function setRedirect($url, array $options = []) {
+    // If the URL is already an entity URI, use it as-is.
+    // Otherwise, treat it as an internal path.
+    if (strpos($url, 'entity:') === 0) {
+      $uri = $url;
+    }
+    else {
+      $uri = 'internal:/' . ltrim($url, '/');
+    }
+
     $this->get('redirect_redirect')->set(0, [
-      'uri' => 'internal:/' . ltrim($url, '/'),
+      'uri' => $uri,
       'options' => $options,
     ]);
   }
@@ -309,7 +319,7 @@ class RegexRedirect extends ContentEntityBase {
       ])
       ->setDisplayConfigurable('form', TRUE);
 
-    // The redirect url should only use internal paths.
+    // The redirect url should support both entity references and internal paths.
     $fields['redirect_redirect'] = BaseFieldDefinition::create('link')
       ->setLabel(t('Redirect target'))
       ->setRequired(TRUE)

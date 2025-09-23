@@ -3,12 +3,12 @@
 namespace Drupal\regex_redirect\Form;
 
 use Drupal\Component\Utility\UrlHelper;
-use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\Language;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Routing\MatchingRouteNotFoundException;
 use Drupal\Core\Url;
+use Drupal\redirect\Form\RedirectForm;
+use Drupal\Core\Entity\ContentEntityForm;
 use Drupal\regex_redirect\Entity\RegexRedirect;
 
 /**
@@ -16,7 +16,7 @@ use Drupal\regex_redirect\Entity\RegexRedirect;
  *
  * @package Drupal\regex_redirect\Form
  */
-class RegexRedirectForm extends ContentEntityForm {
+class RegexRedirectForm extends RedirectForm {
 
   /**
    * {@inheritdoc}
@@ -37,19 +37,9 @@ class RegexRedirectForm extends ContentEntityForm {
    * {@inheritdoc}
    */
   public function form(array $form, FormStateInterface $form_state) {
+    $form = parent::form($form, $form_state);
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
-
-    if (!$redirect->isNew()) {
-      $title = $redirect->get('title')->getString();
-      $language = $redirect->get('language')->getString();
-    }
-    else {
-      $title = '';
-      $language = regex_redirect_language_code_default();
-    }
-
-    $form = parent::form($form, $form_state);
 
     $default_code = $redirect->getDefaultStatusCode();
 
@@ -65,32 +55,26 @@ class RegexRedirectForm extends ContentEntityForm {
       '#type' => 'textfield',
       '#title' => $this->t('Title'),
       '#description' => $this->t('The regex redirect title used to identify the url starting points.'),
-      '#default_value' => $title,
+      '#default_value' => $redirect->isNew() ? '' : $redirect->get('title')->getString(),
       '#required' => TRUE,
       '#weight' => -10,
     ];
 
-    $form['regex_redirect_source']['widget'][0]['path']['#title'] = $this->t('Redirect source');
+    // Set custom field descriptions for regex-specific guidance.
     $form['regex_redirect_source']['widget'][0]['path']['#description'] =
       $this->t('Enter an internal url regex path with named captures. For example: page\/old\/(?P&lt;nr&gt;[0-9a-z]+). Please be aware that certain characters such as "$" need to be escaped due to it being part of a replacement string.');
     $form['regex_redirect_source']['widget'][0]['path']['#size'] = 120;
-    $form['redirect_redirect']['widget'][0]['uri']['#description'] =
-      $this->t('Enter an internal url path with a leading slash and named capture variables between angular brackets. For example: /page/new/&lt;nr&gt;.');
-    $form['redirect_redirect']['widget'][0]['uri']['#size'] = 120;
+
+    // Update the redirect target description for regex redirects.
+    if (isset($form['redirect_redirect']['widget'][0]['uri']['#description'])) {
+      $form['redirect_redirect']['widget'][0]['uri']['#description'] = $this->t('Enter an internal URL path with named capture variables between angular brackets (e.g. /page/new/&lt;nr&gt;), or select a content item using the autocomplete. Named captures are only supported for path-based redirects.');
+    }
+
     $form['status_code'] = [
       '#type' => 'select',
       '#title' => $this->t('Redirect status'),
       '#default_value' => $default_code,
       '#options' => regex_redirect_status_code_options(),
-    ];
-
-    // Additional langcode field with only the configured languages to set
-    // the entity language.
-    $form['langcode'] = [
-      '#type' => 'language_select',
-      '#title' => $this->t('Regex redirect language'),
-      '#languages' => LanguageInterface::STATE_CONFIGURABLE,
-      '#default_value' => $language,
     ];
 
     return $form;
@@ -118,7 +102,7 @@ class RegexRedirectForm extends ContentEntityForm {
     $this->setBlackListErrors($form_state, $source_path);
     $this->hasDuplicates($form_state, $source_path);
 
-    return parent::validateForm($form, $form_state);
+    return ContentEntityForm::validateForm($form, $form_state);
   }
 
   /**
@@ -130,8 +114,7 @@ class RegexRedirectForm extends ContentEntityForm {
     /** @var \Drupal\regex_redirect\Entity\RegexRedirect $redirect */
     $redirect = $this->entity;
 
-    $redirect->setLanguage($form['langcode']['#value']);
-    $redirect->setTitle($form['title']['#value']);
+    $redirect->setTitle($form_state->getValue('title'));
 
     $saved_status = $this->entity->save();
     $this->messenger()->addMessage($this->t('The redirect has been saved.'));
@@ -195,10 +178,6 @@ class RegexRedirectForm extends ContentEntityForm {
     if (strpos($source_path, '/') === 0) {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The url to redirect from should not start with a forward slash (/).'));
     }
-    // The redirect url must be internal.
-    if (strpos($redirect_uri, '/') !== 0) {
-      $form_state->setErrorByName('redirect_redirect', $this->t('The url to redirect to should be internal, and thus must start with a forward slash (/).'));
-    }
   }
 
   /**
@@ -212,18 +191,12 @@ class RegexRedirectForm extends ContentEntityForm {
    *   The uri to redirect to.
    */
   protected function setRegexErrors(FormStateInterface $form_state, $source_path, $redirect_uri) {
-    // Check whether redirect source is a valid regex pattern and whether
-    // the redirect contains the named capture name in <> brackets.
-    // Set the regex delimiter in code to avoid issues with leading slash.
+    // Check whether redirect source is a valid regex pattern.
     $delimiter = '/';
     $source_regex = $delimiter . trim($source_path) . $delimiter;
-    $redirect_regex = str_replace('internal:', '', $redirect_uri);
 
     if (preg_match($source_regex, '') === FALSE) {
       $form_state->setErrorByName('regex_redirect_source', $this->t('The regex redirect source must be a regex pattern.'));
-    }
-    if (preg_match('/<(.*?)>/', $redirect_regex) !== 1) {
-      $form_state->setErrorByName('redirect_redirect', $this->t('The regex redirect redirect must contain a named capture (value between <> brackets).'));
     }
 
     try {
@@ -278,7 +251,8 @@ class RegexRedirectForm extends ContentEntityForm {
    */
   protected function hasDuplicates(FormStateInterface $form_state, $source_path) {
     // Generate the hash for checking duplicates.
-    $hash = RegexRedirect::generateHash($source_path, $form_state->getValue('language')[0]['value']);
+    $language = $form_state->getValue(['language', 0, 'value']) ?: Language::LANGCODE_NOT_SPECIFIED;
+    $hash = RegexRedirect::generateHash($source_path, $language);
 
     // Search for duplicate.
     // EntityManagerInterface is deprecated, but this is inherited from
