@@ -154,7 +154,7 @@ class RegexRedirect extends ContentEntityBase {
   public function setSource($path) {
     // Query is not supported for regex redirects.
     $this->get('regex_redirect_source')->set(0, [
-      'path' => ltrim($path, '/'),
+      'path' => ltrim(trim($path), '/'),
       'query' => '',
     ]);
   }

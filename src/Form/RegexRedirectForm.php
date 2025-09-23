@@ -93,7 +93,7 @@ class RegexRedirectForm extends RedirectForm {
     // and easier code is better code. There will be no filtering on xss, and
     // only dangerous protocols will be stripped.
     $source = $form_state->getValue(['regex_redirect_source', 0]);
-    $source_path = UrlHelper::stripDangerousProtocols($source['path']);
+    $source_path = trim(UrlHelper::stripDangerousProtocols($source['path']));
     $redirect = $form_state->getValue(['redirect_redirect', 0]);
     $redirect_uri = UrlHelper::stripDangerousProtocols($redirect['uri']);
 
@@ -116,6 +116,12 @@ class RegexRedirectForm extends RedirectForm {
 
     $redirect->setTitle($form_state->getValue('title'));
 
+    // Ensure source path is trimmed before saving.
+    $source = $form_state->getValue(['regex_redirect_source', 0]);
+    if ($source && isset($source['path'])) {
+      $redirect->setSource(trim($source['path']));
+    }
+
     $saved_status = $this->entity->save();
     $this->messenger()->addMessage($this->t('The redirect has been saved.'));
     $form_state->setRedirect('regex_redirect.list');
@@ -133,7 +139,7 @@ class RegexRedirectForm extends RedirectForm {
    * @throws \Drupal\Core\Routing\MatchingRouteNotFoundException
    */
   protected function setDefaultOptions(RegexRedirect $redirect) {
-    $source_url = urldecode($this->getRequest()->get('source') ?? '');
+    $source_url = trim(urldecode($this->getRequest()->get('source') ?? ''));
     if (!empty($source_url)) {
       $redirect->setSource($source_url);
     }
