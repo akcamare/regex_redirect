@@ -56,6 +56,13 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   protected $regexRedirect;
 
   /**
+   * The language ObjectProphecy.
+   *
+   * @var \Prophecy\Prophecy\ObjectProphecy|\Drupal\Core\Language\LanguageInterface
+   */
+  protected $language;
+
+  /**
    * The regex redirect storage ObjectProphecy.
    *
    * @var \Prophecy\Prophecy\ObjectProphecy|EntityStorageInterface
@@ -115,6 +122,7 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
 
     $this->entityTypeManager = $this->prophesize(EntityTypeManagerInterface::class);
     $this->regexRedirect = $this->prophesize(RegexRedirect::class);
+    $this->language = $this->prophesize(\Drupal\Core\Language\LanguageInterface::class);
     $this->regexRedirectStorage = $this->prophesize(EntityStorageInterface::class);
     $this->url = $this->prophesize(Url::class);
     $this->statement = $this->prophesize(StatementInterface::class);
@@ -122,6 +130,10 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->request = $this->prophesize(Request::class);
     $this->requestStack = $this->prophesize(RequestStack::class);
     $this->configFactory = $this->prophesize(ConfigFactoryInterface::class);
+
+    // Configure the language mock to return LANGCODE_NOT_SPECIFIED by default.
+    $this->language->getId()->willReturn(\Drupal\Core\Language\Language::LANGCODE_NOT_SPECIFIED);
+    $this->regexRedirect->language()->willReturn($this->language->reveal());
 
     \Drupal::setContainer($this->container);
   }
@@ -194,6 +206,18 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
             'redirect' => '/c/<char>',
             'actual' => 'characters/#$%^asdf&*()+q234=-',
             'expected' => '/c/#$%^asdf&*()+q234=-',
+          ],
+        ],
+      ],
+      // Regex pattern redirect (no named captures in either source or redirect).
+      [
+        [
+          [
+            'id' => 5,
+            'source' => '^blog\/[0-9]{4}\/[0-9]{2}\/[0-9]{2}\/.*$',
+            'redirect' => '/blog/archive',
+            'actual' => 'blog/2023/12/25/example-post',
+            'expected' => '/blog/archive',
           ],
         ],
       ],
@@ -306,6 +330,51 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
   }
 
   /**
+   * Data provider for entity reference redirect scenarios.
+   */
+  public static function getValidEntityReferenceRedirects() {
+    return [
+      // Direct entity reference redirect.
+      [
+        [
+          [
+            'id' => 1,
+            'source' => '^old-article$',
+            'redirect' => 'entity:node/123',
+            'actual' => 'old-article',
+            'expected' => 'entity:node/123',
+          ],
+        ],
+      ],
+      // Entity reference redirect with named capture in source.
+      [
+        [
+          [
+            'id' => 1,
+            'source' => '^item\/(?P<itemid>[0-9]+)$',
+            'redirect' => 'entity:node/<itemid>',
+            'actual' => 'item/456',
+            'expected' => 'entity:node/456',
+          ],
+        ],
+      ],
+      // Entity reference redirect (no named captures needed).
+      [
+        [
+          [
+            'id' => 2,
+            'source' => '^product\/([0-9]+)$',
+            'redirect' => 'entity:node/789',
+            'actual' => 'product/789',
+            'expected' => 'entity:node/789',
+          ],
+        ],
+      ],
+    ];
+  }
+
+
+  /**
    * @covers ::findMatchingRedirect
    * @dataProvider getValidRecursiveRedirects
    *
@@ -327,6 +396,40 @@ class RegexRedirectRepositoryTest extends UnitTestCase {
     $this->statement->fetchAll()->willReturn($query_object)->shouldBeCalled();
     $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
     $this->request->getBaseUrl()->willReturn('base.org')->shouldBeCalled();
+    $this->requestStack->getCurrentRequest()->willReturn($this->request->reveal())->shouldBeCalled();
+    $this->setConfigDefaults();
+
+    $regex_redirect_repository = new RegexRedirectRepository(
+      $this->entityTypeManager->reveal(),
+      $this->connection->reveal(),
+      $this->requestStack->reveal(),
+      $this->configFactory->reveal()
+    );
+    $result = $regex_redirect_repository->findMatchingRedirect($data[0]['actual']);
+    $this->assertInstanceOf(EntityInterface::class, $result);
+  }
+
+  /**
+   * @covers ::findMatchingRedirect
+   * @dataProvider getValidEntityReferenceRedirects
+   *
+   * @throws \Drupal\redirect\Exception\RedirectLoopException
+   * @throws \Drupal\Core\TypedData\Exception\MissingDataException
+   * @throws \Drupal\Component\Plugin\Exception\PluginNotFoundException
+   * @throws \Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException
+   */
+  public function testWithEntityReferenceRedirects($data) {
+    $query_object = self::getQueryObject($data);
+
+    $this->url->toUriString()->willReturn($data[0]['redirect'])->shouldBeCalled();
+    $this->url->toString()->willReturn($data[0]['redirect'])->shouldBeCalled();
+    $this->regexRedirect->getRedirectUrl()->willReturn($this->url->reveal())->shouldBeCalled();
+    $this->regexRedirect->setRedirect($data[0]['expected'])->shouldBeCalled();
+    $this->regexRedirectStorage->load(Argument::any())->willReturn($this->regexRedirect->reveal())->shouldBeCalled();
+    $this->entityTypeManager->getStorage('regex_redirect')->willReturn($this->regexRedirectStorage->reveal())->shouldBeCalled();
+    $this->statement->fetchAll()->willReturn($query_object)->shouldBeCalled();
+    $this->connection->query(Argument::any())->willReturn($this->statement->reveal())->shouldBeCalled();
+    $this->request->getBaseUrl()->willReturn(Argument::any())->shouldBeCalled();
     $this->requestStack->getCurrentRequest()->willReturn($this->request->reveal())->shouldBeCalled();
     $this->setConfigDefaults();
 
