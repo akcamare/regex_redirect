@@ -1,5 +1,5 @@
 {
-  "name": "drupal/regex_redirect",
+  "name": "sd/regex_redirect",
   "description": "Add redirects using regex patterns.",
   "type": "drupal-module",
   "license": "GPL-2.0-or-later",
