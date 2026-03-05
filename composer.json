@@ -10,7 +10,7 @@
   },
   "require": {
     "php": ">=7.1",
-    "drupal/core": "^8 || ^9 || ^10",
+    "drupal/core": "^8 || ^9 || ^10 || ^11",
     "drupal/redirect": ">=1.7"
   }
 }
